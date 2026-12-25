@@ -488,10 +488,14 @@ function saveLib() {
 // HTTP
 // ---------------------------------------------------------------------------
 
+// Origem CORS configuravel por ambiente. O padrao '*' atende o uso na LAN
+// (o PWA hospedado em outro dominio chama o companion). Para restringir,
+// defina TAMI_CORS=https://seu-dominio.exemplo
+const CORS_ORIGIN = (process.env.TAMI_CORS || '').trim() || '*';
 function sendCORS(res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Origin', CORS_ORIGIN);
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'content-type');
+  res.setHeader('Access-Control-Allow-Headers', 'content-type, x-tami-token');
 }
 function sendJSON(res, code, obj) {
   sendCORS(res);
@@ -708,6 +712,23 @@ function roomClose(code) {
   r.subs.clear();
   rooms.delete(code);
 }
+
+// Rate limit simples por IP para as escritas das salas (join/msg), evitando
+// flood de mensagens/entradas. Contador fixo por janela; limpeza preguicosa.
+const RL_WINDOW_MS = 10 * 1000;
+const RL_MAX = 20;
+const rlBuckets = new Map();
+function rateLimited(req) {
+  try {
+    const ip = String((req.socket && req.socket.remoteAddress) || 'unknown');
+    const now = Date.now();
+    let b = rlBuckets.get(ip);
+    if (!b || now > b.resetAt) { b = { count: 0, resetAt: now + RL_WINDOW_MS }; rlBuckets.set(ip, b); }
+    b.count++;
+    if (rlBuckets.size > 500) { for (const [k, v] of rlBuckets) { if (now > v.resetAt) rlBuckets.delete(k); } }
+    return b.count > RL_MAX;
+  } catch (e) { return false; }
+}
 function roomExpiry() {
   const now = Date.now();
   for (const [code, r] of rooms) {
@@ -835,6 +856,12 @@ const server = http.createServer((req, res) => {
       }
       sendJSON(res, 200, roomSnapshot(code));
       return;
+    }
+
+    // join/msg sao as unicas escritas possiveis sem a key do anfitriao (o
+    // codigo da sala e o ingresso). Limita por IP para evitar flood.
+    if ((rm[2] === '/join' || rm[2] === '/msg') && rateLimited(req)) {
+      sendJSON(res, 429, { error: 'rate limit' }); return;
     }
 
     let body = '';

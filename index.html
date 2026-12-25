@@ -1744,7 +1744,7 @@ function getRemote() {
   let saved = (() => { try { return localStorage.getItem('tami-remote') || ''; } catch (e) { return ''; } })().trim().replace(/\/+$/, '');
   if (saved) return (REMOTE = /^https?:\/\//i.test(saved) ? saved : 'http://' + saved);
   if (window.__COMPANION__) return (REMOTE = location.origin);
-  return (REMOTE = 'http://192.168.100.7:8081');
+  return (REMOTE = ''); // sem companion configurado: o usuario define o endereco na aba Celular
 }
 const VERSION_URL = 'https://cleberleonheart-maker.github.io/tami/version';
 
@@ -5535,6 +5535,7 @@ function phonePlaying() {
   return s && s.playing && s.current;
 }
 async function pollRemote() {
+  if (!getRemote()) { state.phone.online = false; try { renderPhone(); } catch (e) {} return; }
   try {
     const r = await fetch(getRemote() + '/remote', { cache: 'no-store', headers: remoteHeaders() });
     if (!r.ok) throw new Error('!ok');
