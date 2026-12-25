@@ -504,9 +504,9 @@ function saveLib() {
 // Origem CORS configuravel por ambiente. O padrao '*' atende o uso na LAN
 // (o PWA hospedado em outro dominio chama o companion). Para restringir,
 // defina TAMI_CORS=https://seu-dominio.exemplo
-const CORS_ORIGIN = (process.env.TAMI_CORS || '').trim() || '*';
+function getCorsOrigin() { return (process.env.TAMI_CORS || '').trim() || '*'; }
 function sendCORS(res) {
-  res.setHeader('Access-Control-Allow-Origin', CORS_ORIGIN);
+  res.setHeader('Access-Control-Allow-Origin', getCorsOrigin());
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'content-type, x-tami-token');
 }
@@ -520,7 +520,7 @@ function sendJSON(res, code, obj) {
 // antigo, util na LAN confiavel), mas com ele os comandos exigem o segredo.
 // O token pode vir no header x-tami-token ou na query ?t= (util para o
 // EventSource, que nao permite cabecalhos).
-const AUTH_TOKEN = (process.env.TAMI_TOKEN || '').trim();
+function getAuthToken() { return (process.env.TAMI_TOKEN || '').trim(); }
 
 // A pagina aberta no proprio PC (localhost:8081) e a aba "Celular" do
 // navegador do PC nao tem como informar o token. Pedidos do loopback com
@@ -537,12 +537,13 @@ function isLocalApp(req) {
   } catch (e) { return false; }
 }
 function tokenOk(req) {
-  if (!AUTH_TOKEN) return true;
+  const token = getAuthToken();
+  if (!token) return true;
   if (isLocalApp(req)) return true;
   const h = req.headers['x-tami-token'];
-  if (typeof h === 'string' && h.length && timingSafeEqual(h, AUTH_TOKEN)) return true;
+  if (typeof h === 'string' && h.length && timingSafeEqual(h, token)) return true;
   const q = new URL(req.url, 'http://x').searchParams.get('t');
-  return typeof q === 'string' && q.length && timingSafeEqual(q, AUTH_TOKEN);
+  return typeof q === 'string' && q.length && timingSafeEqual(q, token);
 }
 function timingSafeEqual(a, b) {
   const crypto = require('crypto');
@@ -950,25 +951,34 @@ const server = http.createServer((req, res) => {
   serveStatic(req, res, p);
 });
 
-setInterval(scanMusic, 10000).unref();
-setInterval(roomExpiry, 30000).unref();
+function startServer(port = PORT) {
+  setInterval(scanMusic, 10000).unref();
+  setInterval(roomExpiry, 30000).unref();
+  server.listen(port, () => {
+    const actual = server.address() && server.address().port ? server.address().port : port;
+    console.log('TAMI Companion no ar!');
+    console.log(`  Abra no PC  : http://localhost:${actual}/`);
+    console.log(`  No celular  : aba "Celular" do app => http://${LAN_IP()}:${actual}`);
+    console.log(`  Músicas     : ${MUSIC}${fs.existsSync(MUSIC) ? '' : '  (pasta vazia. Use TAMI_MUSIC=/caminho ou coloque músicas em ~/Music)'}`);
+    if (PUBLIC_URL) console.log(`  Acesso externo (configurado): ${PUBLIC_URL}`);
+    if (getAuthToken()) {
+      console.log('  Token ativo: comandos exigem TAMI_TOKEN (header x-tami-token ou ?t=)');
+      console.log('               No celular, cole o token no campo da aba "Celular"');
+      console.log('               ou use o endereço http://ip:8081?t=SEU_TOKEN');
+    } else {
+      console.log('  Dica: para proteger o servidor, inicie com TAMI_TOKEN=seu-segredo');
+    }
+    console.log('  Dica: para acessar de outro estado, use Tailscale/ZeroTier no PC e no celular,');
+    console.log('        ou exponha esta porta num túnel (Cloudflare Tunnel, ngrok, bore).');
+  });
+  loadState();
+  loadLib();
+  scanMusic();
+  return server;
+}
 
-server.listen(PORT, () => {
-  console.log('TAMI Companion no ar!');
-  console.log(`  Abra no PC  : http://localhost:${PORT}/`);
-  console.log(`  No celular  : aba "Celular" do app => http://${LAN_IP()}:${PORT}`);
-  console.log(`  Músicas     : ${MUSIC}${fs.existsSync(MUSIC) ? '' : '  (pasta vazia. Use TAMI_MUSIC=/caminho ou coloque músicas em ~/Music)'}`);
-  if (PUBLIC_URL) console.log(`  Acesso externo (configurado): ${PUBLIC_URL}`);
-  if (AUTH_TOKEN) {
-    console.log('  Token ativo: comandos exigem TAMI_TOKEN (header x-tami-token ou ?t=)');
-    console.log('               No celular, cole o token no campo da aba "Celular"');
-    console.log('               ou use o endereço http://ip:8081?t=SEU_TOKEN');
-  } else {
-    console.log('  Dica: para proteger o servidor, inicie com TAMI_TOKEN=seu-segredo');
-  }
-  console.log('  Dica: para acessar de outro estado, use Tailscale/ZeroTier no PC e no celular,');
-  console.log('        ou exponha esta porta num túnel (Cloudflare Tunnel, ngrok, bore).');
-});
-loadState();
-loadLib();
-scanMusic();
+if (require.main === module) {
+  startServer();
+}
+
+module.exports = { server, startServer };
