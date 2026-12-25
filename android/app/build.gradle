@@ -3,8 +3,14 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
-def senhaKs = System.getenv('TAMIKS_PASS') ?: 'tami123'
+// A senha do keystore so vem do ambiente (TAMIKS_PASS). Nao ha fallback em
+// claro no codigo: o CI injeta via secret. Sem a variavel, o release sai sem
+// assinatura (e o passo de verificacao do workflow barra a publicacao).
+def senhaKs = System.getenv('TAMIKS_PASS')
 def tamiKs = rootProject.file('keystore/tami.keystore')
+if (tamiKs.exists() && !senhaKs) {
+    logger.warn("TAMI: keystore presente mas TAMIKS_PASS nao definido - o release NAO sera assinado. Defina TAMIKS_PASS (secret no CI).")
+}
 
 // Versao do app: o arquivo ../version (ex.: 153|1.53|url) e a fonte da verdade.
 // Sem isso o build local cai no default 1/1.0, o Android recusa a instalacao
@@ -39,7 +45,7 @@ android {
 
     signingConfigs {
         release {
-            if (tamiKs.exists()) {
+            if (tamiKs.exists() && senhaKs) {
                 storeFile tamiKs
                 storePassword senhaKs
                 keyAlias 'tami'
@@ -51,7 +57,7 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            if (tamiKs.exists()) signingConfig signingConfigs.release
+            if (tamiKs.exists() && senhaKs) signingConfig signingConfigs.release
         }
     }
     compileOptions {

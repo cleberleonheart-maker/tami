@@ -65,6 +65,8 @@ jobs:
 
       - name: Compilar APK de release
         working-directory: android
+        env:
+          TAMIKS_PASS: ${{ secrets.TAMIKS_PASS }}
         run: |
           chmod +x gradlew
           ./gradlew :app:assembleRelease --no-daemon
@@ -87,12 +89,15 @@ jobs:
       # "Android Debug") publicado como TAMI.apk nao deixa ninguem atualizar por
       # cima, porque o Android recusa instalacao com assinatura diferente.
       - name: Conferir assinatura do APK
+        env:
+          TAMIKS_PASS: ${{ secrets.TAMIKS_PASS }}
         run: |
+          [ -n "$TAMIKS_PASS" ] || { echo "::error::secret TAMIKS_PASS ausente - configure em Settings > Secrets and variables > Actions"; exit 1; }
           apk=android/app/build/outputs/apk/release/app-release.apk
           signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
           [ -n "$signer" ] || { echo "::error::apksigner nao encontrado no runner"; exit 1; }
-          # mesma senha do build.gradle (TAMIKS_PASS ou o fallback)
-          want=$(keytool -list -v -keystore android/keystore/tami.keystore -storepass "${TAMIKS_PASS:-tami123}" -alias tami \
+          # mesma senha do build.gradle, vinda do secret TAMIKS_PASS (sem fallback em claro)
+          want=$(keytool -list -v -keystore android/keystore/tami.keystore -storepass "${TAMIKS_PASS:?TAMIKS_PASS ausente}" -alias tami \
                  | sed -n 's/.*SHA256: *//p' | tr -d ':' | tr 'A-Z' 'a-z')
           got=$("$signer" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: *//p' | head -1 | tr 'A-Z' 'a-z')
           echo "keystore: $want"
