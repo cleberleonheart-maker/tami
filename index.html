@@ -6707,6 +6707,13 @@ async function init() {
     if (window.__COMPANION__) await companionRestore();
   } catch (e) { console.warn('companion restore', e); }
   try { renderAll(); } catch (e) { console.warn('render', e); }
+  // Navegacao por hash: permite atalhos do PWA e links diretos para uma aba
+  // (ex.: index.html#songs). so troca se o hash for uma aba valida e diferente.
+  try {
+    const VALID_TABS = ['pet', 'virgin', 'songs', 'albums', 'artists', 'playlists', 'favs', 'videos', 'amb', 'phone', 'room'];
+    const h = (location.hash || '').replace(/^#/, '');
+    if (h && VALID_TABS.includes(h) && h !== state.tab) selectTab(h);
+  } catch (e) { console.warn('hash nav', e); }
   try { startPhonePoll(); } catch (e) {}
   try {
     if (navigator.serviceWorker && navigator.serviceWorker.register) {

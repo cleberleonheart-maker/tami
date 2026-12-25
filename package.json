@@ -6,5 +6,9 @@
   "scripts": {
     "test": "node --test tests/*.test.js",
     "check": "node --check pet-domain.js && node --check pet.js && node --check companion/server.js"
+  },
+  "devDependencies": {
+    "@img/sharp-wasm32": "^0.35.6",
+    "sharp": "^0.35.6"
   }
 }
