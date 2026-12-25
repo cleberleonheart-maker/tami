@@ -5,10 +5,16 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "check": "node --check pet-domain.js && node --check pet.js && node --check companion/server.js"
+    "check": "node --check pet-domain.js && node --check pet.js && node --check companion/server.js",
+    "lint": "node node_modules/eslint/bin/eslint.js .",
+    "format": "node node_modules/prettier/bin/prettier.cjs --write eslint.config.js tools/gen-icons.mjs tests/*.js"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@img/sharp-wasm32": "^0.35.6",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
     "sharp": "^0.35.6"
   }
 }
