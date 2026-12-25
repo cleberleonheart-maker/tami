@@ -239,7 +239,8 @@ export function createPetRuntime(options = {}) {
   const save = typeof options.save === 'function' ? options.save : async () => false;
   const notify = typeof options.notify === 'function' ? options.notify : () => {};
   const speak = typeof options.speak === 'function' ? options.speak : () => {};
-  const exportFile = typeof options.exportFile === 'function' ? options.exportFile : () => '';
+  // reservado para exportacao futura (mantido para API estavel)
+  const _exportFile = typeof options.exportFile === 'function' ? options.exportFile : () => '';
   const now = typeof options.now === 'function' ? options.now : () => Date.now();
   const getLang = typeof options.lang === 'function' ? options.lang : () => 'pt';
   let pet = null;
@@ -321,12 +322,16 @@ export function createPetRuntime(options = {}) {
     if (messages.length) {
       try {
         notify(messages.join(' • '));
-      } catch (error) {}
+      } catch {
+        /* feedback de UI e best-effort */
+      }
     }
     if (feedback.spoken) {
       try {
         speak(feedback.spoken);
-      } catch (error) {}
+      } catch {
+        /* fala/TTS e best-effort */
+      }
     }
   }
 
@@ -469,7 +474,7 @@ export function createPetRuntime(options = {}) {
       const availability = getItemAvailability(pet, item.id);
       const canBuy = owned <= 0 || item.kind === 'consumable';
       const buyButton = `<button type="button" class="pet-shop-button" data-pet-shop-action="buy" data-pet-item="${item.id}" ${availability.allowed ? '' : 'disabled'}>${escapeHtml(text('buy', { cost: item.cost }))}</button>`;
-      let button = '';
+      let button;
       if (owned <= 0) {
         button = buyButton;
       } else if (item.kind === 'consumable') {
@@ -503,7 +508,7 @@ export function createPetRuntime(options = {}) {
     const cooldown = getMinigameCooldown(pet, now());
     const padLabels = ['1', '2', '3', '4'];
     const pads = padLabels.map((label, index) => `<button type="button" class="pet-pad pet-pad-${index}" data-pet-pad="${index}" ${game && game.phase !== 'input' ? 'disabled' : ''} aria-label="${escapeHtml(text('game'))} ${index + 1}">${label}</button>`).join('');
-    let body = '';
+    let body;
     if (!game) {
       body = `<div class="pet-game-start">
         <p>${escapeHtml(text('gameIdle'))}</p>

@@ -373,6 +373,7 @@ function refreshStreakState(pet, timestamp) {
 }
 
 function safeName(value, fallback = 'TAMI') {
+  // eslint-disable-next-line no-control-regex -- remove chars de controle de input de nome
   const name = String(value || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 18);
   return name || fallback;
 }
@@ -596,10 +597,10 @@ function grantCoinsState(pet, amount) {
 function checkAchievementsState(pet, events) {
   for (const achievement of ACHIEVEMENTS) {
     if (pet.achievements.includes(achievement.id)) continue;
-    let unlocked = false;
+    let unlocked;
     try {
       unlocked = !!achievement.test(pet);
-    } catch (error) {
+    } catch {
       unlocked = false;
     }
     if (!unlocked) continue;

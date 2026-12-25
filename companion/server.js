@@ -88,13 +88,16 @@ function decodeText(buf, enc, start, len) {
     if (enc === 1 || enc === 2) {
       // UTF-16 (com ou sem BOM)
       let b = buf.subarray(start, end);
+      // eslint-disable-next-line no-control-regex -- strip de NUL do ID3 UTF-16
       if (b[0] === 0xff && b[1] === 0xfe) return b.subarray(2).toString('utf16le').replace(/\u0000+$/, '').trim();
       if (b[0] === 0xfe && b[1] === 0xff) {
         // UTF-16BE -> converter para LE
         const c = Buffer.alloc(b.length - 2);
         for (let i = 0; i < c.length; i += 2) { c[i] = b[2 + i + 1]; c[i + 1] = b[2 + i]; }
+        // eslint-disable-next-line no-control-regex -- strip de NUL do ID3 UTF-16
         return c.toString('utf16le').replace(/\u0000+$/, '').trim();
       }
+      // eslint-disable-next-line no-control-regex -- strip de NUL do ID3 UTF-16
       return b.toString('utf16le').replace(/\u0000+$/, '').trim();
     }
     if (enc === 0 || enc === 3) {
@@ -190,7 +193,7 @@ function mp3FrameAt(buf, start) {
       ? Math.floor((12 * bitrate / srate + pad) * 4)
       : Math.floor(144 * bitrate / srate + pad);
     if (flen < 24 || flen > 2880) continue;
-    const mono = ((c >> 6) & 3) === 3;
+    // ((c >> 6) & 3) === 3 seria mono; nao precisamos agora, mas o header e valido.
     return { off: i, bitrate, srate, spf };
   }
   return null;
@@ -372,7 +375,9 @@ async function fillMeta(songs) {
         s.album = m.album || s.album;
         s.durationMs = m.durationMs || s.durationMs;
       }
-    } catch (e) {}
+    } catch {
+      /* metadados opcionais: falha nao impede listar o arquivo */
+    }
     s._done = true;
   }));
 }
@@ -398,8 +403,8 @@ function scanMusic() {
         const ext = path.extname(e.name).toLowerCase();
         const vExt = VIDEO_EXT.has(ext);
         if (!AUDIO_EXT.has(ext) && !vExt) continue;
-        let st = null;
-        try { st = fs.statSync(full); } catch (e) { continue; }
+        let st;
+        try { st = fs.statSync(full); } catch { continue; }
         const base = e.name.slice(0, -ext.length).trim();
         const parts = base.split(/\s*-\s*/);
         const fallbackTitle = parts.length > 1 ? parts.slice(1).join(' -').trim() : base;
@@ -457,14 +462,18 @@ function loadState() {
       lastState = d;
       if (lastState.state) lastState.state.ts = lastState.state.ts || (Date.now() / 1000);
     }
-  } catch (e) {}
+  } catch {
+    /* primeiro run / state corrompido: usa default */
+  }
 }
 function saveState() {
   if (!lastState) return;
   try {
     fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
     fs.writeFileSync(STATE_FILE, JSON.stringify(lastState), 'utf8');
-  } catch (e) {}
+  } catch {
+    /* best-effort: persistencia do state e opcional */
+  }
 }
 function scheduleSaveState() {
   clearTimeout(stateSaveTimer);
@@ -475,13 +484,17 @@ function loadLib() {
   try {
     const d = JSON.parse(fs.readFileSync(LIB_FILE, 'utf8'));
     if (Array.isArray(d)) knownPaths = new Set(d);
-  } catch (e) {}
+  } catch {
+    /* primeiro run / lib corrompida: usa default */
+  }
 }
 function saveLib() {
   try {
     fs.mkdirSync(path.dirname(LIB_FILE), { recursive: true });
     fs.writeFileSync(LIB_FILE, JSON.stringify([...knownPaths]), 'utf8');
-  } catch (e) {}
+  } catch {
+    /* best-effort: persistencia da lib e opcional */
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -644,7 +657,7 @@ function baseURL(req) {
   if (PUBLIC_URL) return PUBLIC_URL;
   let proto = req.headers['x-forwarded-proto'] || (req.socket.encrypted ? 'https' : 'http');
   const cfv = req.headers['cf-visitor'];
-  if (cfv) { try { proto = (JSON.parse(String(cfv)).scheme || proto).toString(); } catch (e) {} }
+  if (cfv) { try { proto = (JSON.parse(String(cfv)).scheme || proto).toString(); } catch { /* header malformado: usa proto detectado */ } }
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
   if (host) return `${proto}://${host}`;
   return `http://${LAN_IP()}:${PORT}`;
@@ -708,7 +721,7 @@ function roomClose(code) {
   const r = rooms.get(code);
   if (!r) return;
   roomPush(code, { cmd: 'roomClosed' });
-  for (const s of r.subs) { try { s.end(); } catch (e) {} }
+  for (const s of r.subs) { try { s.end(); } catch { /* cliente SSE ja desconectado */ } }
   r.subs.clear();
   rooms.delete(code);
 }
@@ -734,7 +747,7 @@ function roomExpiry() {
   for (const [code, r] of rooms) {
     if (now - r.lastSeen > ROOM_IDLE_MS) {
       roomPush(code, { cmd: 'roomClosed' });
-      for (const s of r.subs) { try { s.end(); } catch (e) {} }
+      for (const s of r.subs) { try { s.end(); } catch { /* cliente SSE ja desconectado */ } }
       rooms.delete(code);
     }
   }
@@ -760,7 +773,9 @@ const server = http.createServer((req, res) => {
         d.ts = Date.now() / 1000;
         lastState = d;
         scheduleSaveState();
-      } catch (e) {}
+      } catch {
+        /* body invalido: ignora e responde ok (telemetria best-effort) */
+      }
       sendJSON(res, 200, { ok: true });
     });
     return;
@@ -777,10 +792,10 @@ const server = http.createServer((req, res) => {
     res.write(': connected\n\n');
     subs.add(res);
     if (pendingNewlib) {
-      try { res.write(`data: ${JSON.stringify(pendingNewlib)}\n\n`); } catch (e) {}
+      try { res.write(`data: ${JSON.stringify(pendingNewlib)}\n\n`); } catch { /* SSE best-effort */ }
       pendingNewlib = null;
     }
-    const ping = setInterval(() => { try { res.write(': ping\n\n'); } catch (e) {} }, 15000);
+    const ping = setInterval(() => { try { res.write(': ping\n\n'); } catch { /* SSE best-effort */ } }, 15000);
     req.on('close', () => { clearInterval(ping); subs.delete(res); });
     return;
   }
@@ -791,7 +806,7 @@ const server = http.createServer((req, res) => {
     req.on('data', (c) => { body += c; if (body.length > 10000) req.destroy(); });
     req.on('end', () => {
       let msg = null;
-      try { msg = JSON.parse(body || '{}'); } catch (e) {}
+      try { msg = JSON.parse(body || '{}'); } catch { /* body invalido: ignora comando */ }
       if (msg && (msg.cmd || msg.cmd === '')) {
         const data = `data: ${JSON.stringify({ cmd: msg.cmd, value: msg.value })}\n\n`;
         for (const s of subs) { try { s.write(data); } catch (e) { subs.delete(s); } }
@@ -850,7 +865,7 @@ const server = http.createServer((req, res) => {
         });
         res.write(': connected\n\n');
         r.subs.add(res);
-        const ping = setInterval(() => { try { res.write(': ping\n\n'); } catch (e) {} }, 15000);
+        const ping = setInterval(() => { try { res.write(': ping\n\n'); } catch { /* SSE best-effort */ } }, 15000);
         req.on('close', () => { clearInterval(ping); r.subs.delete(res); });
         return;
       }
@@ -868,7 +883,7 @@ const server = http.createServer((req, res) => {
     req.on('data', (c) => { body += c; if (body.length > 8192) req.destroy(); });
     req.on('end', () => {
       let d = {};
-      try { d = JSON.parse(body || '{}'); } catch (e) {}
+      try { d = JSON.parse(body || '{}'); } catch { /* body invalido: usa default */ }
       if (rm[2] === '/join') {
         const nick = String(d.nick || 'Convidado').slice(0, 32);
         if (!r.members.has(nick)) {

@@ -1,7 +1,7 @@
 // Gera os PNGs do manifest PWA a partir do icon.svg.
 // Uso: node tools/gen-icons.mjs
 // Saidas (na raiz do repo): icon-192.png, icon-512.png, icon-maskable-512.png
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import sharp from 'sharp';
