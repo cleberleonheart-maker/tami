@@ -214,6 +214,26 @@ function createFab() {
   document.body.appendChild(fab);
 }
 window.__companionProbe = probeCompanion();
+
+// Anexa ao window todas as funcoes chamadas por onclick no HTML.
+// Scripts classicos carregados via <script src> devem expor funcoes de
+// nivel superior no escopo global, mas anexamos explicitamente para
+// garantir disponibilidade mesmo se houver qualquer falha silenciosa.
+(function(){
+  var names = [
+    'selectTab','addPlaylist','cancelMultiSelect','closeModal','closePlayer',
+    'cycleSpeed','deleteSelectedSongs','djMix','djVoiceToggle','goBack',
+    'lyrOpenCurrent','openPlayer','openUpNext','pjMicToggle','pjNext','prev',
+    'selectAllSongs','showProfile','stopPropagation','tami8d','togglePlay',
+    'toggleRepeat','toggleShuffle','visCycle','renderAll','buildAlbums'
+  ];
+  names.forEach(function(n){
+    if (typeof window[n] === 'undefined') {
+      try { window[n] = eval(n); } catch(e) {}
+    }
+  });
+})();
+
 init().catch(function(e){
   try{
     var box = document.getElementById('boot-diag');
