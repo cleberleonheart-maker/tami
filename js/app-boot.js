@@ -243,7 +243,6 @@ function createFab() {
   try { window.prev = prev; } catch(e) {}
   try { window.selectAllSongs = selectAllSongs; } catch(e) {}
   try { window.showProfile = showProfile; } catch(e) {}
-  try { window.stopPropagation = stopPropagation; } catch(e) {}
   try { window.tami8d = tami8d; } catch(e) {}
   try { window.togglePlay = togglePlay; } catch(e) {}
   try { window.toggleRepeat = toggleRepeat; } catch(e) {}

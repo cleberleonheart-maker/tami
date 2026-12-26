@@ -18,7 +18,7 @@
     if (!box){
       box = document.createElement('div');
       box.id = 'boot-diag';
-      box.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#7a0a0a;color:#fff;padding:10px 14px;font:12px monospace;white-space:pre-wrap;word-break:break-all;max-height:70vh;overflow:auto;border-bottom:3px solid #ff0000;';
+      box.style.cssText = 'display:none;position:fixed;left:0;right:0;top:0;z-index:99999;background:#7a0a0a;color:#fff;padding:10px 14px;font:12px monospace;white-space:pre-wrap;word-break:break-all;max-height:70vh;overflow:auto;border-bottom:3px solid #ff0000;';
       var btn = document.createElement('button');
       btn.textContent = 'Recarregar';
       btn.style.cssText = 'float:right;margin-left:8px;';
@@ -33,10 +33,16 @@
       var d = document.createElement('div');
       d.textContent = new Date().toLocaleTimeString() + ' ' + String(msg);
       ensureBox().appendChild(d);
-      ensureBox().style.display = 'block';
       ensureBox().scrollTop = ensureBox().scrollHeight;
     }catch(e){}
   }
+  // A caixa e criada escondida: log() so registra. Quem mostra e decide —
+  // erro real (onerror/rejection), falha de boot (checagem de 8s) ou o
+  // handler fatal do app-boot.js. Boot limpo some com ela de vez.
+  function showBox(){
+    try{ ensureBox().style.display = 'block'; }catch(e){}
+  }
+  window.__tamiShowDiag = showBox;
   window.__tamiLog = log;
   window.__tamiBooted = true;
   window.__tamiMissingFns = [];
@@ -49,6 +55,7 @@
   };
   window.onerror = function(msg, url, line) {
     log('ERRO: ' + String(msg) + ' Linha: ' + line + ' (' + String(url) + ')');
+    showBox();
     console.error('ERRO:', msg, 'Linha:', line);
     return false;
   };
@@ -58,6 +65,7 @@
     if (/NotSupportedError|AbortError|InvalidStateError|EncodingError/i.test(r && r.name || '')) return;
     if (/has no supported source|no supported sources|not supported|cannot play|no hay fuentes|sem origens|origens suportadas|fuentes soportadas|não é possível reproduzir|de reprodução não suportado/i.test(msg)) return;
     log('PROMISE ERRO: ' + msg);
+    showBox();
     console.error('PROMISE ERRO:', r);
   };
   window.addEventListener('DOMContentLoaded', function(){
@@ -75,6 +83,8 @@
           window.__tamiHideDiag();
           return;
         }
+        // Qualquer coisa fora do normal: mostra a caixa com o diagnostico.
+        showBox();
         log('Boot concluido? ' + (window.__tamiInitDone ? 'sim' : 'NAO (init() travou ou falhou)'));
         if (missing.length) log('Funcoes ausentes (scripts nao carregaram?): ' + missing.join(', '));
         var app = document.getElementById('app');
@@ -95,12 +105,11 @@
           log('App children: ' + app.children.length);
         }
         if (!anyActive || !app) {
-          ensureBox().style.display = 'block';
           log('FALHA: DOM nao esta renderizado corretamente');
         }
       } catch (e) {
         log('FALHA: ' + String(e));
-        ensureBox().style.display = 'block';
+        showBox();
       }
     }, 8000);
   });
@@ -255,9 +264,9 @@
     'selectTab','addPlaylist','cancelMultiSelect','closeModal','closePlayer',
     'cycleSpeed','deleteSelectedSongs','djMix','djVoiceToggle','goBack',
     'lyrOpenCurrent','openPlayer','openUpNext','pjMicToggle','pjNext','prev',
-    'selectAllSongs','showProfile','stopPropagation','tami8d','togglePlay',
+    'selectAllSongs','showProfile','tami8d','togglePlay',
     'toggleRepeat','toggleShuffle','visCycle','renderAll','buildAlbums',
-    'addSongToPlaylist','removeSongFromPlaylist','toggleSongSelect',
+    'toggleSongSelect',
     'enterMultiSelect','exitMultiSelect','selectAllSongs','deleteSelectedSongs',
     'shareApp','pickFolder','pickMediaFolder','checkNovidades','scanDeviceMusic',
     'autoImportCompanionVideos','pickNovidades','removeDuplicates','importPrompt'
