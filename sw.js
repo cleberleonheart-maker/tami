@@ -1,5 +1,5 @@
-const CACHE = 'tami-web-v7';
-const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './pet.js', './pet-domain.js'];
+const CACHE = 'tami-web-v8';
+const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './app.css', './app.js', './pet.js', './pet-domain.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
