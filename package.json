@@ -1,7 +1,7 @@
 {
   "name": "tami",
   "private": true,
-  "version": "1.64.0",
+  "version": "1.65.0",
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.js",

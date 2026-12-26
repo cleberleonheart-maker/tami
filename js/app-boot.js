@@ -213,27 +213,40 @@ function createFab() {
   };
   document.body.appendChild(fab);
 }
-window.__companionProbe = probeCompanion();
 
 // Anexa ao window todas as funcoes chamadas por onclick no HTML.
-// Scripts classicos carregados via <script src> devem expor funcoes de
-// nivel superior no escopo global, mas anexamos explicitamente para
-// garantir disponibilidade mesmo se houver qualquer falha silenciosa.
+// Faz isso ANTES de probeCompanion() para garantir que as funcoes estejam
+// disponiveis mesmo se algo depois lancar erro.
 (function(){
-  var names = [
-    'selectTab','addPlaylist','cancelMultiSelect','closeModal','closePlayer',
-    'cycleSpeed','deleteSelectedSongs','djMix','djVoiceToggle','goBack',
-    'lyrOpenCurrent','openPlayer','openUpNext','pjMicToggle','pjNext','prev',
-    'selectAllSongs','showProfile','stopPropagation','tami8d','togglePlay',
-    'toggleRepeat','toggleShuffle','visCycle','renderAll','buildAlbums'
-  ];
-  names.forEach(function(n){
-    if (typeof window[n] === 'undefined') {
-      try { window[n] = eval(n); } catch(e) {}
-    }
-  });
+  try { window.selectTab = selectTab; } catch(e) {}
+  try { window.addPlaylist = addPlaylist; } catch(e) {}
+  try { window.cancelMultiSelect = cancelMultiSelect; } catch(e) {}
+  try { window.closeModal = closeModal; } catch(e) {}
+  try { window.closePlayer = closePlayer; } catch(e) {}
+  try { window.cycleSpeed = cycleSpeed; } catch(e) {}
+  try { window.deleteSelectedSongs = deleteSelectedSongs; } catch(e) {}
+  try { window.djMix = djMix; } catch(e) {}
+  try { window.djVoiceToggle = djVoiceToggle; } catch(e) {}
+  try { window.goBack = goBack; } catch(e) {}
+  try { window.lyrOpenCurrent = lyrOpenCurrent; } catch(e) {}
+  try { window.openPlayer = openPlayer; } catch(e) {}
+  try { window.openUpNext = openUpNext; } catch(e) {}
+  try { window.pjMicToggle = pjMicToggle; } catch(e) {}
+  try { window.pjNext = pjNext; } catch(e) {}
+  try { window.prev = prev; } catch(e) {}
+  try { window.selectAllSongs = selectAllSongs; } catch(e) {}
+  try { window.showProfile = showProfile; } catch(e) {}
+  try { window.stopPropagation = stopPropagation; } catch(e) {}
+  try { window.tami8d = tami8d; } catch(e) {}
+  try { window.togglePlay = togglePlay; } catch(e) {}
+  try { window.toggleRepeat = toggleRepeat; } catch(e) {}
+  try { window.toggleShuffle = toggleShuffle; } catch(e) {}
+  try { window.visCycle = visCycle; } catch(e) {}
+  try { window.renderAll = renderAll; } catch(e) {}
+  try { window.buildAlbums = buildAlbums; } catch(e) {}
 })();
 
+window.__companionProbe = probeCompanion();
 init().catch(function(e){
   try{
     var box = document.getElementById('boot-diag');
