@@ -59,12 +59,39 @@
     log('Scripts: ' + loaded.join(', '));
     setTimeout(function(){
       try {
-        if (window.__tamiBooted) { log('Boot OK'); return; }
-        log('FALHA: app nao terminou de carregar em 8s');
-        log('__tamiBooted = ' + (window.__tamiBooted ? 'true' : 'false'));
-        ensureBox().style.display = 'block';
+        if (window.__tamiBooted) {
+          log('Boot OK');
+          // Diagnostico apos o boot: verificar se o DOM esta renderizado
+          var app = document.getElementById('app');
+          var tab = document.getElementById('tab-pet');
+          var main = document.getElementById('main');
+          var nav = document.getElementById('nav');
+          log('App existe: ' + !!app);
+          log('Main existe: ' + !!main);
+          log('Nav existe: ' + !!nav);
+          log('Tab-pet existe: ' + !!tab);
+          if (tab) {
+            log('Tab-pet style.display: ' + tab.style.display);
+            log('Tab-pet class: ' + tab.className);
+            log('Tab-pet computed display: ' + getComputedStyle(tab).display);
+            log('Tab-pet children: ' + tab.children.length);
+          }
+          if (app) {
+            log('App children: ' + app.children.length);
+            log('App style.display: ' + app.style.display);
+          }
+          if (!tab || getComputedStyle(tab).display === 'none' || !app) {
+            ensureBox().style.display = 'block';
+            log('FALHA: DOM nao esta renderizado corretamente');
+          }
+        } else {
+          log('FALHA: app nao terminou de carregar em 8s');
+          log('__tamiBooted = ' + (window.__tamiBooted ? 'true' : 'false'));
+          ensureBox().style.display = 'block';
+        }
       } catch (e) {
         log('FALHA: ' + String(e));
+        ensureBox().style.display = 'block';
       }
     }, 8000);
   });
