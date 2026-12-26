@@ -44,6 +44,16 @@ test('window.TamiEvent existe com a API do evento', () => {
   assert.equal(typeof TAMI_EVENT.mount, 'function');
 });
 
+test('API de confetes/fogos existe e comeca desligada', () => {
+  assert.equal(typeof TAMI_EVENT.startFx, 'function');
+  assert.equal(typeof TAMI_EVENT.stopFx, 'function');
+  assert.equal(typeof TAMI_EVENT.fxActive, 'function');
+  // Sem DOM/canvas no sandbox, startFx nao pode lancar: desliga em silencio.
+  TAMI_EVENT.startFx();
+  TAMI_EVENT.stopFx();
+  assert.equal(TAMI_EVENT.fxActive(), false);
+});
+
 test('janela do evento coincide com pet-domain em todos os limites', () => {
   for (const ts of [...EDGE_TIMES, ...YEAR_TIMES]) {
     assert.equal(TAMI_EVENT.isActive(ts), isYearEndActive(ts), `isActive difere em ${new Date(ts).toString()}`);

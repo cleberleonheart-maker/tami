@@ -650,6 +650,8 @@ html.light .pet-species-card.selected .pet-species-check { box-shadow: inset 0 0
 html.light .pet-mood { background: rgba(255,255,255,.82); }
 
 /* ---------- Evento de fim de ano (26/12 até 1º/1) ---------- */
+#tami-event-fx { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 60; }
+@media (prefers-reduced-motion: reduce) { #tami-event-fx { display: none !important; } }
 .tami-event-banner { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 13px 15px; border-radius: 17px; border: 1px solid rgba(255,199,92,.42); background: linear-gradient(120deg, rgba(124,77,255,.34), rgba(255,111,92,.22) 55%, rgba(255,199,92,.3)); backdrop-filter: blur(12px) saturate(145%); }
 .tami-event-icon { font-size: 26px; line-height: 1; flex: none; }
 .tami-event-copy { display: grid; gap: 3px; min-width: 0; }
