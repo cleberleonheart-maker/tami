@@ -7,7 +7,7 @@ on:
       - 'android/**'
       - 'index.html'
       - 'app.css'
-      - 'app.js'
+      - 'js/**'
       - 'manifest.json'
       - 'sw.js'
       - 'icon.svg'
@@ -64,7 +64,7 @@ jobs:
       - name: Empacotar o PWA nos assets do APK
         run: |
           mkdir -p android/app/src/main/assets
-          cp index.html app.css app.js manifest.json sw.js icon.svg icon-192.png icon-512.png icon-maskable-512.png pet.js pet-domain.js version android/app/src/main/assets/
+          cp index.html app.css manifest.json sw.js icon.svg icon-192.png icon-512.png icon-maskable-512.png pet.js pet-domain.js version js/app-core.js js/app-db.js js/app-util.js js/app-render.js js/app-media.js js/app-dj.js js/app-pet.js js/app-tools.js js/app-remote.js js/app-room.js js/app-boot.js android/app/src/main/assets/
 
       - name: Compilar APK de release
         working-directory: android
