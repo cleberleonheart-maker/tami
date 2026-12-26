@@ -1,8 +1,18 @@
-const CACHE = 'tami-web-v9';
+const CACHE = 'tami-web-v10';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './app.css', 'js/app-core.js', 'js/app-db.js', 'js/app-util.js', 'js/app-render.js', 'js/app-media.js', 'js/app-dj.js', 'js/app-pet.js', 'js/app-tools.js', 'js/app-remote.js', 'js/app-room.js', 'js/app-boot.js', './pet.js', './pet-domain.js'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // addAll e atomico: se UM asset falhasse (404, rede), a instalacao inteira
+  // abortava e o service worker ANTIGO continuava vivo servindo o cache velho
+  // (foi o que prendeu o app em tela branca por varias versoes). Agora cada
+  // asset entra separadamente; o que falhar o fetch busca da rede quando
+  // precisar, e a instalacao sempre conclui.
+  e.waitUntil(
+    caches
+      .open(CACHE)
+      .then((c) => Promise.all(ASSETS.map((u) => c.add(u).catch(() => {}))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (e) => {

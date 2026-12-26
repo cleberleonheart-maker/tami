@@ -125,6 +125,12 @@ async function init() {
   }
   renderPet();
   renderVirgin();
+  // Garante que a aba atual fique ativa ao terminar o boot. Sem isto, se o
+  // HTML servido chegou sem a classe 'active' (cache velho do service
+  // worker) ou se um selectTab anterior lancou erro no meio, a tela ficava
+  // sem nenhuma aba visivel ("nada carrega").
+  try { selectTab(state.tab || 'pet'); } catch (e) { console.warn('selectTab boot', e); }
+  window.__tamiInitDone = true;
 }
 function registerTabs() {
   $('fileSongs').onchange = (e) => { if (e.target.files.length) importFiles([...e.target.files], 'song'); e.target.value = ''; };
@@ -248,7 +254,14 @@ function createFab() {
 })();
 
 window.__companionProbe = probeCompanion();
-init().catch(function(e){
+init().then(function(){
+  // Boot sem erro fatal: some com a caixa de diagnostico (se nenhuma funcao
+  // ficou faltando por script nao carregado).
+  try {
+    var missing = window.__tamiMissingFns || [];
+    if (!missing.length && typeof window.__tamiHideDiag === 'function') window.__tamiHideDiag();
+  } catch (e) {}
+}).catch(function(e){
   try{
     var box = document.getElementById('boot-diag');
     if (!box){

@@ -927,17 +927,17 @@ const VERSION_URL = 'https://cleberleonheart-maker.github.io/tami/version';
 (function(){
   var box = document.getElementById('error-console');
   if (!box) return;
-  box.style.display = 'block';
+  // O console de erros fica escondido ate o primeiro erro REAL: antes ele era
+  // exibido em todo boot ("Console de erros ativado"), cobrindo a parte de
+  // baixo da tela (nav/botoneira) e parecendo que o app estava quebrado.
   var btn = document.createElement('button');
   btn.textContent = 'Recarregar';
   btn.style.cssText = 'float:right;margin-left:8px;';
   btn.onclick = function(){ location.reload(); };
   box.appendChild(btn);
-  var line = document.createElement('div');
-  line.textContent = 'Console de erros ativado';
-  box.appendChild(line);
   function add(msg){
     try {
+      box.style.display = 'block';
       var d = document.createElement('div');
       d.textContent = new Date().toLocaleTimeString() + ' ' + String(msg || 'erro');
       box.appendChild(d);

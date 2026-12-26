@@ -39,6 +39,14 @@
   }
   window.__tamiLog = log;
   window.__tamiBooted = true;
+  window.__tamiMissingFns = [];
+  // Esconde a caixa de diagnostico: so aparece de verdade quando algo falha.
+  window.__tamiHideDiag = function(){
+    try {
+      var b = document.getElementById('boot-diag');
+      if (b) b.style.display = 'none';
+    } catch (e) {}
+  };
   window.onerror = function(msg, url, line) {
     log('ERRO: ' + String(msg) + ' Linha: ' + line + ' (' + String(url) + ')');
     console.error('ERRO:', msg, 'Linha:', line);
@@ -59,35 +67,36 @@
     log('Scripts: ' + loaded.join(', '));
     setTimeout(function(){
       try {
-        if (window.__tamiBooted) {
-          log('Boot OK');
-          // Diagnostico apos o boot: verificar se o DOM esta renderizado
-          var app = document.getElementById('app');
-          var tab = document.getElementById('tab-pet');
-          var main = document.getElementById('main');
-          var nav = document.getElementById('nav');
-          log('App existe: ' + !!app);
-          log('Main existe: ' + !!main);
-          log('Nav existe: ' + !!nav);
-          log('Tab-pet existe: ' + !!tab);
-          if (tab) {
-            log('Tab-pet style.display: ' + tab.style.display);
-            log('Tab-pet class: ' + tab.className);
-            log('Tab-pet computed display: ' + getComputedStyle(tab).display);
-            log('Tab-pet children: ' + tab.children.length);
-          }
-          if (app) {
-            log('App children: ' + app.children.length);
-            log('App style.display: ' + app.style.display);
-          }
-          if (!tab || getComputedStyle(tab).display === 'none' || !app) {
-            ensureBox().style.display = 'block';
-            log('FALHA: DOM nao esta renderizado corretamente');
-          }
-        } else {
-          log('FALHA: app nao terminou de carregar em 8s');
-          log('__tamiBooted = ' + (window.__tamiBooted ? 'true' : 'false'));
+        // Caminho feliz: init() terminou, ha uma aba visivel e nenhuma funcao
+        // ficou faltando -> some com a caixa de diagnostico.
+        var anyActive = document.querySelector('.tab.active');
+        var missing = window.__tamiMissingFns || [];
+        if (window.__tamiInitDone && anyActive && !missing.length) {
+          window.__tamiHideDiag();
+          return;
+        }
+        log('Boot concluido? ' + (window.__tamiInitDone ? 'sim' : 'NAO (init() travou ou falhou)'));
+        if (missing.length) log('Funcoes ausentes (scripts nao carregaram?): ' + missing.join(', '));
+        var app = document.getElementById('app');
+        var tab = document.getElementById('tab-pet');
+        var main = document.getElementById('main');
+        var nav = document.getElementById('nav');
+        log('App existe: ' + !!app);
+        log('Main existe: ' + !!main);
+        log('Nav existe: ' + !!nav);
+        log('Tab-pet existe: ' + !!tab);
+        if (tab) {
+          log('Tab-pet class: ' + tab.className);
+          log('Tab-pet computed display: ' + getComputedStyle(tab).display);
+          log('Tab-pet children: ' + tab.children.length);
+        }
+        log('Aba ativa: ' + (anyActive ? anyActive.id : 'nenhuma'));
+        if (app) {
+          log('App children: ' + app.children.length);
+        }
+        if (!anyActive || !app) {
           ensureBox().style.display = 'block';
+          log('FALHA: DOM nao esta renderizado corretamente');
         }
       } catch (e) {
         log('FALHA: ' + String(e));
@@ -261,11 +270,18 @@
     try {
       // tenta pegar de qualquer escopo global disponivel
       window[n] = eval(n);
+      if (typeof window[n] !== 'function') throw new Error('nao e funcao');
     } catch(e) {
-      // se nao encontrar, cria funcao vazia para nao quebrar o onclick
+      // funcao nao definida = algum script js/ nao carregou (404, cache
+      // velho do service worker...). O stub evita erro no onclick, mas o
+      // nome fica registrado para o diagnostico de boot mostrar claramente.
+      window.__tamiMissingFns.push(n);
       window[n] = function(){ console.warn('Funcao nao disponivel: ' + n); };
     }
   });
+  if (window.__tamiMissingFns.length && window.__tamiLog) {
+    window.__tamiLog('Funcoes ausentes: ' + window.__tamiMissingFns.join(', '));
+  }
 })();
 </script>
 </body>

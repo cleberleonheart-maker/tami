@@ -233,6 +233,11 @@ function renderAmb() {
 
 // ---------- Tabs ----------
 function selectTab(tab, updateDetail) {
+  // Valida o alvo ANTES de mexer nas classes: remover 'active' de todas as
+  // abas e so depois falhar em ativar a nova deixava a tela sem nada visivel
+  // (branco) se a funcao fosse chamada com um nome de aba invalido.
+  const target = $('tab-' + tab);
+  if (!target) return;
   if (multiSelect) exitMultiSelect();
   state.tab = tab;
   state.detail = null;
@@ -241,7 +246,7 @@ function selectTab(tab, updateDetail) {
   const activeBtn = navEl.querySelector('button.active');
   if (activeBtn) navEl.scrollLeft = Math.max(0, activeBtn.offsetLeft - (navEl.clientWidth - activeBtn.offsetWidth) / 2);
   document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
-  $('tab-' + tab).classList.add('active');
+  target.classList.add('active');
   $('search-wrap').classList.toggle('hidden', tab === 'pet');
   if (tab === 'pet') renderPet();
   $('addPlaylistBtn').classList.toggle('hidden', tab !== 'playlists');
@@ -250,10 +255,14 @@ function selectTab(tab, updateDetail) {
 }
 let detailBackStack = null;
 function openDetail(d) {
+  // Mesmo criterio de selectTab: checa o alvo antes de remover 'active' de
+  // tudo, para nunca deixar a tela sem aba visivel.
+  const target = $('tab-detail');
+  if (!target) return;
   state.detail = d;
   detailBackStack = state.tab;
   document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
-  $('tab-detail').classList.add('active');
+  target.classList.add('active');
   document.querySelectorAll('nav button').forEach((b) => b.classList.remove('active'));
   $('back').classList.add('show');
   $('title').textContent = d.name;
