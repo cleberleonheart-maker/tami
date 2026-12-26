@@ -27,7 +27,7 @@ async function init() {
   }
   await reloadAll();
   try {
-    const petModule = await import('./pet.js');
+    const petModule = await import('../pet.js');
     petRuntime = petModule.createPetRuntime({
       load: () => getKV('petSave'),
       save: (value) => putKV('petSave', value),
