@@ -1,4 +1,5 @@
 // ---------- Boot ----------
+window.__tamiBooted = true;
 async function reloadAll() {
   // Se a leitura falhar, mantem o que ja estava na tela: zerar aqui
   // apagava a biblioteca inteira da visao do usuario sem aviso.

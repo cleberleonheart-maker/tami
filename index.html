@@ -38,6 +38,7 @@
     }catch(e){}
   }
   window.__tamiLog = log;
+  window.__tamiBooted = true;
   window.addEventListener('error', function(ev){
     log('ERRO: ' + (ev.message || '?') + (ev.filename ? ' @ ' + ev.filename.split('/').pop() + ':' + (ev.lineno || '?') : ''));
   });
