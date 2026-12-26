@@ -12,6 +12,7 @@ async function reloadAll() {
 async function init() {
   try { registerTabs(); } catch (e) { console.warn('tabs', e); }
   applyLang();
+  window.__tamiBooted = true;
   state.db = await ensureDB();
   if (!state.db) {
     toast('Armazenamento indisponível — vou tentar de novo em instantes.');
@@ -121,7 +122,6 @@ async function init() {
       }
     }).catch(() => {});
   }
-  window.__tamiBooted = true;
   renderPet();
   renderVirgin();
 }

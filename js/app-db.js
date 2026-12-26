@@ -25,15 +25,15 @@ function openDB() {
 }
 async function ensureDB() {
   if (state.db) return state.db;
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 2; i++) {
     try {
       const db = await Promise.race([
         openDB(),
-        new Promise((r) => setTimeout(() => r(null), 8000))
+        new Promise((r) => setTimeout(() => r(null), 2000))
       ]);
       if (db) { state.db = db; return db; }
     } catch (e) {}
-    await new Promise((r) => setTimeout(r, 1500));
+    await new Promise((r) => setTimeout(r, 500));
   }
   return state.db;
 }
