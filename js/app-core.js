@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------- Estado ----------
-const state = {
+export const state = {
   songs: [], videos: [], playlists: [],
   tab: 'pet', detail: null, // {type:'album'|'artist'|'playlist', ...}
   queue: [], queueIndex: -1, current: null, upNext: [], codec: null, codecPlaying: false,
@@ -17,32 +17,32 @@ const state = {
   lang: (() => { try { return ['pt', 'en', 'es'].includes(localStorage.getItem('tami-lang')) ? localStorage.getItem('tami-lang') : 'pt'; } catch (e) { return 'pt'; } })()
 };
 
-const $ = (id) => document.getElementById(id);
-const audio = $('audio'), video = $('video');
-let ytPlayer = null, ytApiQueued = false, ytApiReadyCbs = [];
-function isYtMedia(m) {
+export const $ = (id) => document.getElementById(id);
+export const audio = $('audio'), video = $('video');
+export let ytPlayer = null, ytApiQueued = false, ytApiReadyCbs = [];
+export function isYtMedia(m) {
   if (!m) return false;
   if (m.youtube || m.videoId) return true;
-  const u = String(m.url || '');
+  export const u = String(m.url || '');
   return /youtube\.com|youtu\.be/i.test(u) && !!ytParseId(u);
 }
-function ytParseId(input) {
-  const v = String(input || '').trim();
-  const m = v.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?[^#\s]*v=|embed\/|shorts\/|live\/))([\w-]{11})/) || v.match(/^([\w-]{11})$/);
+export function ytParseId(input) {
+  export const v = String(input || '').trim();
+  export const m = v.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?[^#\s]*v=|embed\/|shorts\/|live\/))([\w-]{11})/) || v.match(/^([\w-]{11})$/);
   return m ? m[1] : '';
 }
-function loadYtApi(cb) {
+export function loadYtApi(cb) {
   ytApiReadyCbs.push(cb);
   if (window.YT && YT.Player) { const q = ytApiReadyCbs.splice(0); q.forEach((f) => f()); return; }
   if (ytApiQueued) return;
   ytApiQueued = true;
-  const prev = window.onYouTubeIframeAPIReady;
+  export const prev = window.onYouTubeIframeAPIReady;
   window.onYouTubeIframeAPIReady = () => {
     if (prev) prev();
-    const q = ytApiReadyCbs.splice(0);
+    export const q = ytApiReadyCbs.splice(0);
     q.forEach((f) => { try { f(); } catch (e) { console.warn('yt init', e); } });
   };
-  const s = document.createElement('script');
+  export const s = document.createElement('script');
   s.src = 'https://www.youtube.com/iframe_api';
   // Sem onerror/timeout, uma API bloqueada deixava ytApiQueued travado em
   // true para sempre e o palco ficava preto sem nenhuma mensagem.
@@ -60,41 +60,41 @@ function loadYtApi(cb) {
     }
   }, 12000);
 }
-function ytEnsureDom() {
+export function ytEnsureDom() {
   if (!document.getElementById('ytbox')) {
     if (ytPlayer && ytPlayer.destroy) { try { ytPlayer.destroy(); } catch (e) {} }
     ytPlayer = null;
-    const b = document.createElement('div');
+    export const b = document.createElement('div');
     b.id = 'ytbox';
     b.style.cssText = 'display:none;width:100%;height:100%;background:#000';
     document.body.appendChild(b);
   }
 }
-function ytStop() {
+export function ytStop() {
   if (ytPlayer && ytPlayer.stopVideo) { try { ytPlayer.stopVideo(); } catch (e) {} }
   ytEnsureDom();
-  const b = $('ytbox');
+  export const b = $('ytbox');
   if (b) b.style.display = 'none';
 }
-function ytHide() { ytStop(); }
+export function ytHide() { ytStop(); }
 // O player do YouTube nao emite "timeupdate": o tempo so vem por consulta.
 // Um ticker leve atualiza a barra de progresso e detecta o fim da faixa.
-let ytTicker = 0;
-function startYtTicker() {
+export let ytTicker = 0;
+export function startYtTicker() {
   if (ytTicker) return;
   ytTicker = setInterval(() => {
     try {
       if (!ytPlayer || !state.current || !isYtMedia(state.current)) { stopYtTicker(); return; }
-      const st = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
+      export const st = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
       if (st === 0) { stopYtTicker(); ytOnEnded(); return; }
       if (st === 1) updateProgress();
     } catch (e) { stopYtTicker(); }
   }, 500);
 }
-function stopYtTicker() {
+export function stopYtTicker() {
   if (ytTicker) { clearInterval(ytTicker); ytTicker = 0; }
 }
-function ytOnEnded() {
+export function ytOnEnded() {
   try {
     if (state.repeat === 2) {
       if (ytPlayer && ytPlayer.seekTo) { ytPlayer.seekTo(0, true); ytPlayer.playVideo(); }
@@ -106,22 +106,22 @@ function ytOnEnded() {
     syncNativeNow(true);
   } catch (e) {}
 }
-function ytMount(videoId, positionMs, autoplay) {
+export function ytMount(videoId, positionMs, autoplay) {
   if (!videoId) return;
   loadYtApi(() => {
     if (!state.current || !isYtMedia(state.current)) return;
     ytEnsureDom();
-    const b = $('ytbox');
+    export const b = $('ytbox');
     if (!b) return;
     b.style.display = 'block';
     if (ytPlayer && ytPlayer.loadVideoById) {
-      const cur = (() => { try { return ytPlayer.getVideoData && ytPlayer.getVideoData().video_id; } catch (e) { return ''; } })();
+      export const cur = (() => { try { return ytPlayer.getVideoData && ytPlayer.getVideoData().video_id; } catch (e) { return ''; } })();
       if (cur && cur !== videoId) ytPlayer.loadVideoById(videoId, positionMs / 1000);
       else try { ytPlayer.seekTo(positionMs / 1000, true); } catch (e) {}
       if (autoplay) { try { ytPlayer.playVideo(); } catch (e) {} } else { try { ytPlayer.pauseVideo(); } catch (e) {} }
       return;
     }
-    const pv = { playsinline: 1, rel: 0, modestbranding: 1 };
+    export const pv = { playsinline: 1, rel: 0, modestbranding: 1 };
     if (location.origin && location.origin !== 'null') pv.origin = location.origin;
     ytPlayer = new YT.Player('ytbox', {
       videoId,
@@ -145,8 +145,8 @@ function ytMount(videoId, positionMs, autoplay) {
           } catch (err) {}
         },
         onError: (e) => {
-          const code = e && e.data;
-          const msg = code === 2 ? 'youtubeEmbed'
+          export const code = e && e.data;
+          export const msg = code === 2 ? 'youtubeEmbed'
             : code === 100 ? 'youtubeRemoved'
             : code === 101 || code === 150 ? 'youtubeDenied'
             : 'ytBad';
@@ -157,30 +157,30 @@ function ytMount(videoId, positionMs, autoplay) {
     });
   });
 }
-const UNKNOWN = 'Desconhecido';
-let mediaSkipGuard = {};
-let petRuntime = null;
-function mediaError(ev, reason) {
-  const el = ev && ev.target ? ev.target : null;
+export const UNKNOWN = 'Desconhecido';
+export let mediaSkipGuard = {};
+export let petRuntime = null;
+export function mediaError(ev, reason) {
+  export const el = ev && ev.target ? ev.target : null;
   if (!el) return;
-  const err = el.error;
-  const code = err ? err.code : 0;
-  const msg = (err && err.message) || (reason && reason.message) || '';
+  export const err = el.error;
+  export const code = err ? err.code : 0;
+  export const msg = (err && err.message) || (reason && reason.message) || '';
   if (code !== 4 && !/supported sources|no hay fuentes|sem origens|origens suportadas|fuentes soportadas|cannot play|not supported/i.test(msg)) return;
   // O erro precisa apontar para a faixa que esta tocando: usar o indice da
   // fila mostrava o nome errado e, no modo DJ, pulava a musica errada.
-  const cur = state.current || state.queue[state.queueIndex];
-  const now = Date.now();
+  export const cur = state.current || state.queue[state.queueIndex];
+  export const now = Date.now();
   if (cur && mediaSkipGuard[cur.id] && now - mediaSkipGuard[cur.id] < 4000) return;
   if (cur) mediaSkipGuard[cur.id] = now;
   try { el.pause(); el.removeAttribute('src'); el.load(); } catch (e) {}
   if (state.djMode && state.queue.length) { toast(L('mediaDjSkip')); pjNext(); }
   else toast(L('mediaCodec', { name: cur ? (cur.title || cur.name || '') : '' }));
 }
-function safePlay(el) {
+export function safePlay(el) {
   if (!el) return;
   try {
-    const p = el.play();
+    export const p = el.play();
     if (p && typeof p.catch === 'function') p.catch((reason) => mediaError({ target: el }, reason));
   } catch (e) {}
 }
@@ -188,17 +188,17 @@ audio.addEventListener('error', mediaError);
 video.addEventListener('error', mediaError);
 
 // ---------- Idiomas (pt / en / es) ----------
-const LANG_LOCALES = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };
-const LANG_LABELS = { pt: 'Português', en: 'English', es: 'Español' };
-const LANG_FLAGS = { pt: '🇧🇷', en: '🇺🇸', es: '🇪🇸' };
-function L(key, vars) {
-  const row = I18N[key] || {};
-  let s = row[state.lang] || row.pt || row.en || row.es || key;
+export const LANG_LOCALES = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };
+export const LANG_LABELS = { pt: 'Português', en: 'English', es: 'Español' };
+export const LANG_FLAGS = { pt: '🇧🇷', en: '🇺🇸', es: '🇪🇸' };
+export function L(key, vars) {
+  export const row = I18N[key] || {};
+  export let s = row[state.lang] || row.pt || row.en || row.es || key;
   if (vars) for (const k of Object.keys(vars)) s = s.split('{' + k + '}').join(vars[k]);
   return s;
 }
-function langArr(arr) { return arr[state.lang] || arr.pt || arr.en || arr.es || []; }
-const I18N = {
+export function langArr(arr) { return arr[state.lang] || arr.pt || arr.en || arr.es || []; }
+export const I18N = {
   hiIntro: { pt: 'Oi! Eu sou a TAMI, sua DJ virtual!', en: 'Hi! I\'m TAMI, your virtual DJ!', es: '¡Hola! Soy TAMI, tu DJ virtual.' },
   hello: { pt: 'Olá! Sou a TAMI, sua DJ virtual.', en: 'Hello! I\'m TAMI, your virtual DJ.', es: '¡Hola! Soy TAMI, tu DJ virtual.' },
   welcome: { pt: 'Bem-vindo(a)! Eu sou a TAMI, sua DJ virtual.', en: 'Welcome! I\'m TAMI, your virtual DJ.', es: '¡Bienvenido(a)! Soy TAMI, tu DJ virtual.' },
@@ -542,7 +542,7 @@ const I18N = {
   stPlays: { pt: '{n} plays', en: '{n} plays', es: '{n} reproducciones' },
   stSkipped: { pt: ' {n} puladas', en: ' {n} skipped', es: ' {n} saltadas' }
 };
-const TAMI_FACTS_ALL = {
+export const TAMI_FACTS_ALL = {
   pt: [
     'Sabia que a música mais ouvida do mundo é "Shape of You" do Ed Sheeran? Mais de três bilhões de plays. Ela deve ter um replay forte!',
     'Você sabia que as músicas ficam presas na cabeça porque o cérebro repete o refrão sozinho? A culpa é da sua cabeça, não minha!',
@@ -586,7 +586,7 @@ const TAMI_FACTS_ALL = {
     '¿Sabías que hay más de 100 millones de canciones hoy en día? ¡Imagina yo mezclando todo eso! Sería una fiesta infinita.'
   ]
 };
-const ARTIST_FACTS_ALL = {
+export const ARTIST_FACTS_ALL = {
   'ed sheeran': {
     pt: ['Sabia que "Shape of You" do Ed Sheeran é a música mais tocada da história no Spotify? Passou de três bilhões de plays.', 'Sabia que o Ed Sheeran começou a tocar ainda criança e se apresentava nas ruas da Inglaterra? Foi assim que ele virou estrela.', 'Pouca gente sabe: o Ed Sheeran compôs para a namorada músicas como "Perfect", que virou hit mundial.'],
     en: ['Did you know "Shape of You" by Ed Sheeran is the most streamed song in Spotify history? Over three billion plays.', 'Did you know Ed Sheeran busked on the streets of England as a teenager? That is how he became a star.'],
@@ -693,7 +693,7 @@ const ARTIST_FACTS_ALL = {
     es: ['¿Sabías que Linkin Park mezcló rock y rap y revolucionó los 2000?', 'Dato: "Hybrid Theory" fue uno de los debuts más vendidos de la época.']
   }
 };
-const TAMI_JOKES_ALL = {
+export const TAMI_JOKES_ALL = {
   pt: [
     'Por que o músico não paga o aluguel? Porque ele sempre vive no tempo. Ah, essa foi ruim, né?',
     'O que o DJ falou para o microfone? Você me tem. Determinada presença!',
@@ -746,7 +746,7 @@ const TAMI_JOKES_ALL = {
     '¿Por qué el café fue al psiquiatra? Porque estaba muy molido por dentro.'
   ]
 };
-const TAMI_MOODS_ALL = {
+export const TAMI_MOODS_ALL = {
   pt: [
     'Oi, linda! Bora ouvir uma boa música?',
     'Você está incrível hoje, viu?',
@@ -820,7 +820,7 @@ const TAMI_MOODS_ALL = {
     'Lista para acompañarte todo el día. ¡Solo llámame!'
   ]
 };
-const VICTOR_MOODS_ALL = {
+export const VICTOR_MOODS_ALL = {
   pt: [
     'Oi, bora botar um som bom?',
     'Você tá arrasando hoje, hein!',
@@ -870,7 +870,7 @@ const VICTOR_MOODS_ALL = {
     'Listo para acompañarte todo el día. ¡Solo llámame!'
   ]
 };
-const I18N_MORE = {
+export const I18N_MORE = {
   mediaCodec: {
     pt: 'Formato/codec não suportado — {name} não pode ser reproduzido.',
     en: 'Unsupported format/codec — {name} cannot be played.',
@@ -895,30 +895,30 @@ const I18N_MORE = {
   detClose: { pt: 'Fechar', en: 'Close', es: 'Cerrar' }
 };
 Object.assign(I18N, I18N_MORE);
-let REMOTE = '';
-let REMOTE_TOKEN = '';
-function getRemoteToken() {
+export let REMOTE = '';
+export let REMOTE_TOKEN = '';
+export function getRemoteToken() {
   if (REMOTE_TOKEN) return REMOTE_TOKEN;
   try { return (REMOTE_TOKEN = localStorage.getItem('tami-token') || ''); } catch (e) { return ''; }
 }
 // Cabecalho de autenticacao do servidor acompanhante. O token e opcional:
 // o servidor so o exige se foi iniciado com TAMI_TOKEN.
-function remoteHeaders(extra) {
-  const h = Object.assign({}, extra || {});
-  const t = getRemoteToken();
+export function remoteHeaders(extra) {
+  export const h = Object.assign({}, extra || {});
+  export const t = getRemoteToken();
   if (t) h['x-tami-token'] = t;
   return h;
 }
 // Query com o token, para os endpoints que nao aceitam cabecalho (EventSource).
-function remoteQuery() {
-  const t = getRemoteToken();
+export function remoteQuery() {
+  export const t = getRemoteToken();
   return t ? '?t=' + encodeURIComponent(t) : '';
 }
-function getRemote() {
+export function getRemote() {
   if (REMOTE) return REMOTE;
-  let saved = (() => { try { return localStorage.getItem('tami-remote') || ''; } catch (e) { return ''; } })().trim().replace(/\/+$/, '');
+  export let saved = (() => { try { return localStorage.getItem('tami-remote') || ''; } catch (e) { return ''; } })().trim().replace(/\/+$/, '');
   if (saved) return (REMOTE = /^https?:\/\//i.test(saved) ? saved : 'http://' + saved);
   if (window.__COMPANION__) return (REMOTE = location.origin);
   return (REMOTE = ''); // sem companion configurado: o usuario define o endereco na aba Celular
 }
-const VERSION_URL = 'https://cleberleonheart-maker.github.io/tami/version';
+export const VERSION_URL = 'https://cleberleonheart-maker.github.io/tami/version';

@@ -1,5 +1,5 @@
 // ---------- DJ TAMI ----------
-const PERSONAS = {
+export const PERSONAS = {
   tami: {
     key: 'tami', name: 'TAMI', sibling: 'Victor', male: false,
     hair: { cls: 'v-bow', emoji: '🎀' },
@@ -11,8 +11,8 @@ const PERSONAS = {
     moods: VICTOR_MOODS_ALL
   }
 };
-function persona() { return PERSONAS[state.persona] || PERSONAS.tami; }
-function setPersona(key, speakName) {
+export function persona() { return PERSONAS[state.persona] || PERSONAS.tami; }
+export function setPersona(key, speakName) {
   if (!PERSONAS[key]) return;
   state.persona = key;
   try { localStorage.setItem('tami-persona', key); } catch (e) {}
@@ -22,9 +22,9 @@ function setPersona(key, speakName) {
   if (window.TamiNative && TamiNative.setPersona) { try { TamiNative.setPersona(key); } catch (e) {} }
   if (speakName && state.djVoice) djSpeak(L('swapTo' + (key === 'victor' ? 'Victor' : 'Tami')), true);
 }
-function switchPersona() { setPersona(state.persona === 'tami' ? 'victor' : 'tami', true); }
-function djPersonaText(text) {
-  const p = persona();
+export function switchPersona() { setPersona(state.persona === 'tami' ? 'victor' : 'tami', true); }
+export function djPersonaText(text) {
+  export const p = persona();
   if (!p || !text || p.key === 'tami') return text;
   return String(text)
     .replace(/A TAMI/g, 'O ' + p.name)
@@ -36,17 +36,17 @@ function djPersonaText(text) {
     .replace(/una locutora/g, 'un locutor')
     .replace(/TAMI/g, p.name);
 }
-let djEntered = false, djLearnTimer = 0, djLastId = null, djAnnounced = new Set();
-function djLearnGet(id) { return state.learn[id] || { plays: 0, skips: 0, liked: false }; }
-function djLearnSet(id, patch) {
+export let djEntered = false, djLearnTimer = 0, djLastId = null, djAnnounced = new Set();
+export function djLearnGet(id) { return state.learn[id] || { plays: 0, skips: 0, liked: false }; }
+export function djLearnSet(id, patch) {
   state.learn[id] = Object.assign(djLearnGet(id), patch);
   clearTimeout(djLearnTimer);
   djLearnTimer = setTimeout(() => { if (state.db) putKV('learn', state.learn); }, 400);
 }
-function djMarkSkip() { if (!state.djMode || !state.current) return; djLearnSet(state.current.id, { skips: djLearnGet(state.current.id).skips + 1 }); }
-function djMarkDislike() { if (!state.current) return; djLearnSet(state.current.id, { skips: djLearnGet(state.current.id).skips + 5, liked: false }); }
-function pjNext() { if (state.djMode) djMarkSkip(); next(true); }
-function djExit() {
+export function djMarkSkip() { if (!state.djMode || !state.current) return; djLearnSet(state.current.id, { skips: djLearnGet(state.current.id).skips + 1 }); }
+export function djMarkDislike() { if (!state.current) return; djLearnSet(state.current.id, { skips: djLearnGet(state.current.id).skips + 5, liked: false }); }
+export function pjNext() { if (state.djMode) djMarkSkip(); next(true); }
+export function djExit() {
   state.djMode = false;
   state.radio = false;
   stopRadioClock();
@@ -56,88 +56,88 @@ function djExit() {
 }
 
 // ---------- Rádio: hora, clima e saudação ----------
-let climaCache = null, climaAt = 0;
-let radioClockTimer = 0, lastRadioHour = -1;
-function periodOfDay() {
-  const h = new Date().getHours();
+export let climaCache = null, climaAt = 0;
+export let radioClockTimer = 0, lastRadioHour = -1;
+export function periodOfDay() {
+  export const h = new Date().getHours();
   return h < 12 ? 'day' : h < 18 ? 'after' : 'night';
 }
-function clockSpeech() {
-  const d = new Date();
-  const h = d.getHours(), m = d.getMinutes();
+export function clockSpeech() {
+  export const d = new Date();
+  export const h = d.getHours(), m = d.getMinutes();
   if (state.lang === 'en') return m ? `${h}:${String(m).padStart(2, '0')}` : `${h} o'clock`;
   if (state.lang === 'es') return m ? `${h} y ${m}` : `${h} en punto`;
   return m ? `${h} horas e ${m} minutos` : `${h} horas em ponto`;
 }
-function perLang(lang) { return state.lang === 'en' ? 'en' : state.lang === 'es' ? (lang === 'es' ? 'es' : 'pt-br') : 'pt-br'; }
-async function fetchClima() {
+export function perLang(lang) { return state.lang === 'en' ? 'en' : state.lang === 'es' ? (lang === 'es' ? 'es' : 'pt-br') : 'pt-br'; }
+export async function fetchClima() {
   try {
-    const ctl = new AbortController();
-    const t = setTimeout(() => ctl.abort(), 2500);
-    const r = await fetch('https://wttr.in/?format=j1&lang=' + perLang('pt-br'), { signal: ctl.signal });
+    export const ctl = new AbortController();
+    export const t = setTimeout(() => ctl.abort(), 2500);
+    export const r = await fetch('https://wttr.in/?format=j1&lang=' + perLang('pt-br'), { signal: ctl.signal });
     clearTimeout(t);
     if (!r.ok) return null;
-    const j = await r.json();
-    const cc = j && j.current_condition && j.current_condition[0];
+    export const j = await r.json();
+    export const cc = j && j.current_condition && j.current_condition[0];
     if (!cc) return null;
-    const cand = state.lang === 'es' ? cc.lang_es : state.lang === 'en' ? cc.lang_en : cc.lang_pt;
-    const desc = (cand && cand[0] && cand[0].value) || (cc.weatherDesc && cc.weatherDesc[0] && cc.weatherDesc[0].value) || '';
-    const temp = String(cc.temp_C || '');
+    export const cand = state.lang === 'es' ? cc.lang_es : state.lang === 'en' ? cc.lang_en : cc.lang_pt;
+    export const desc = (cand && cand[0] && cand[0].value) || (cc.weatherDesc && cc.weatherDesc[0] && cc.weatherDesc[0].value) || '';
+    export const temp = String(cc.temp_C || '');
     climaCache = { desc, temp };
     climaAt = Date.now();
     return climaCache;
   } catch (e) { return null; }
 }
-function climaText() {
+export function climaText() {
   if (!climaCache) return '';
-  const clean = String(climaCache.desc || '').trim();
-  const t = String(climaCache.temp || '').trim();
+  export const clean = String(climaCache.desc || '').trim();
+  export const t = String(climaCache.temp || '').trim();
   if (state.lang === 'en') return [clean, t && `${t} degrees`].filter(Boolean).join(', ');
   if (state.lang === 'es') return [clean, t && `${t} grados`].filter(Boolean).join(', ');
   return [clean, t && `${t} graus`].filter(Boolean).join(', ');
 }
-async function radioWelcome(prefix) {
+export async function radioWelcome(prefix) {
   try {
     if (!climaCache || Date.now() - climaAt > 30 * 60 * 1000) {
       await Promise.race([fetchClima(), new Promise((r) => setTimeout(r, 2600))]);
     }
   } catch (e) {}
   if (!state.radio || !state.djMode || !state.djVoice) return;
-  const p = periodOfDay();
-  const greet = L(p === 'day' ? 'dayGreet' : p === 'after' ? 'afterGreet' : 'nightGreet');
-  const starter = L(p === 'day' ? 'dayStart' : p === 'after' ? 'afterStart' : 'nightStart');
-  const s = state.current;
-  const track = s ? ((s.artist ? s.artist + ', ' : '') + (s.title || '')) : '';
-  const clima = climaText() ? ` ${L('weatherIntro', { w: climaText() })}` : '';
-  const body = `${greet} ${L('clockIntro', { t: clockSpeech() })}${clima} ${starter} ${track}`.trim();
+  export const p = periodOfDay();
+  export const greet = L(p === 'day' ? 'dayGreet' : p === 'after' ? 'afterGreet' : 'nightGreet');
+  export const starter = L(p === 'day' ? 'dayStart' : p === 'after' ? 'afterStart' : 'nightStart');
+  export const s = state.current;
+  export const track = s ? ((s.artist ? s.artist + ', ' : '') + (s.title || '')) : '';
+  export const clima = climaText() ? ` ${L('weatherIntro', { w: climaText() })}` : '';
+  export const body = `${greet} ${L('clockIntro', { t: clockSpeech() })}${clima} ${starter} ${track}`.trim();
   djSpeak([prefix, body].filter(Boolean).join(' '));
 }
-function startRadioClock() {
+export function startRadioClock() {
   clearInterval(radioClockTimer);
   lastRadioHour = new Date().getHours();
   radioClockTimer = setInterval(() => {
     if (!state.radio || !state.djMode || !state.djVoice) return;
-    const now = new Date();
+    export const now = new Date();
     if (now.getMinutes() === 0 && now.getHours() !== lastRadioHour) {
       lastRadioHour = now.getHours();
       radioWelcome();
     }
   }, 30000);
 }
-function stopRadioClock() {
+export function stopRadioClock() {
   clearInterval(radioClockTimer);
   radioClockTimer = 0;
   lastRadioHour = -1;
 }
-function pickDjVoice(u) {
-  const vs = speechSynthesis.getVoices();
+export function pickDjVoice(u) {
+  export const vs = speechSynthesis.getVoices();
   if (!vs.length) return;
-  const myLang = (LANG_LOCALES[state.lang] || 'pt-BR').toLowerCase().slice(0, 2);
-  const langPref = [myLang, 'pt', 'pt-BR', 'en', 'es'];
-  const genderRx = persona().male
+  export const myLang = (LANG_LOCALES[state.lang] || 'pt-BR').toLowerCase().slice(0, 2);
+  export const langPref = [myLang, 'pt', 'pt-BR', 'en', 'es'];
+  export const genderRx = persona().male
     ? /male|masculin|hombre|Man$|\bBoy\b|\bMale\b|Daniel|David|George|Joao|Juan|Mark|Fred|Alex|Ricardo|Tiago|Diego|Carlos|Miguel|Lucas|Google UK English Male|Guy\b/i
     : /female|feminina|femenine|woman|mulher|Paula|Helena|Samantha|Google UK English Female|Karen|Zira/i;
-  const pick =
+  export const pick =
     langPref.map(l => vs.filter(v => (v.lang || '').toLowerCase().startsWith(l.toLowerCase()))
       .find(v => genderRx.test(v.name)))
       .find(Boolean) ||
@@ -146,7 +146,7 @@ function pickDjVoice(u) {
     vs[0];
   if (pick) { u.voice = pick; u.lang = pick.lang; }
 }
-async function djSpeak(text, noPersona) {
+export async function djSpeak(text, noPersona) {
   if (!state.djVoice || !text) return;
   if (!noPersona) text = djPersonaText(text);
   micHold(text);
@@ -157,29 +157,29 @@ async function djSpeak(text, noPersona) {
   try {
     await djWaitVoices();
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
+    export const u = new SpeechSynthesisUtterance(text);
     u.pitch = 1.2; u.rate = 0.95;
     pickDjVoice(u);
     u.onend = () => micBack();
     speechSynthesis.speak(u);
   } catch (e) {}
 }
-function djWaitVoices() {
+export function djWaitVoices() {
   if (!('speechSynthesis' in window) || (speechSynthesis.getVoices && speechSynthesis.getVoices().length)) return Promise.resolve();
   return new Promise((r) => {
-    let done = false;
-    const fin = () => { if (!done) { done = true; r(); } };
+    export let done = false;
+    export const fin = () => { if (!done) { done = true; r(); } };
     speechSynthesis.addEventListener('voiceschanged', fin, { once: true });
     setTimeout(fin, 1000);
   });
 }
-function djVoiceToggle() {
+export function djVoiceToggle() {
   state.djVoice = !state.djVoice;
   $('p-djvoice').style.color = state.djVoice ? 'var(--primary)' : 'var(--text)';
   if (state.djVoice) djSpeak(L('hiIntro'));
   renderVirgin();
 }
-const CMDS = {
+export const CMDS = {
   pt: [
     ['TAMI ou Victor', 'Chama a DJ e troca para o nome falado'],
     ['troca o DJ', 'Alterna entre TAMI e Victor'],
@@ -250,9 +250,9 @@ const CMDS = {
     ['hola', 'Saluda'],
   ],
 };
-function tamiComandos() {
-  const list = $('modal');
-  const rows = (CMDS[state.lang] || CMDS.pt).map(([say, doWhat]) =>
+export function tamiComandos() {
+  export const list = $('modal');
+  export const rows = (CMDS[state.lang] || CMDS.pt).map(([say, doWhat]) =>
     `<div class="mrow">
       <div style="flex:1;min-width:0">
         <div class="it-title" style="color:var(--primary)">${esc(say)}</div>
@@ -265,9 +265,9 @@ function tamiComandos() {
     <div id="modal-actions"><button class="btn secondary" onclick="closeModal()">${L('btnClose')}</button></div>`;
   $('modal-wrap').classList.add('show');
 }
-function tamiLang() {
-  const list = $('modal');
-  const order = ['pt', 'en', 'es'];
+export function tamiLang() {
+  export const list = $('modal');
+  export const order = ['pt', 'en', 'es'];
   list.innerHTML = `<h3>🌐 ${djPersonaText(L('langTitle'))}</h3>
     <div class="list" style="padding:0">` +
     order.map((code, i) => `<div class="mrow" onclick="setLang('${code}')">
@@ -277,12 +277,12 @@ function tamiLang() {
     `</div><div id="modal-actions"><button class="btn secondary" onclick="closeModal()">${L('btnClose')}</button></div>`;
   $('modal-wrap').classList.add('show');
 }
-function setLang(code) {
+export function setLang(code) {
   if (!LANG_LOCALES[code]) return;
   state.lang = code;
   try { localStorage.setItem('tami-lang', code); } catch (e) {}
   applyLang();
-  const sr = state.sr;
+  export const sr = state.sr;
   if (sr) { try { sr.lang = LANG_LOCALES[code]; } catch (e) {} }
   closeModal();
   renderAll();
@@ -290,65 +290,65 @@ function setLang(code) {
   toast(L('langChanged', { lang: LANG_LABELS[code] }));
   if (state.djMode && state.djVoice) djSpeak(L('hello'));
 }
-function applyLang() {
+export function applyLang() {
   document.documentElement.lang = LANG_LOCALES[state.lang] || 'pt-BR';
   try { if (window.TamiNative && TamiNative.setLang) TamiNative.setLang(state.lang); } catch (e) {}
   renderUILabels();
 }
-function renderUILabels() {
+export function renderUILabels() {
   document.querySelectorAll('#nav button[data-label]').forEach((b) => {
-    const ic = b.querySelector('.ic');
-    const icHtml = ic ? ic.outerHTML : '';
-    const lbl = b.dataset.label;
+    export const ic = b.querySelector('.ic');
+    export const icHtml = ic ? ic.outerHTML : '';
+    export const lbl = b.dataset.label;
     b.innerHTML = icHtml + (lbl === 'TAMI' ? persona().name : L(lbl || ''));
   });
-  const s = $('search');
+  export const s = $('search');
   if (s) s.placeholder = L('searchPh');
   updateTitle();
 }
-function updateTitle() {
+export function updateTitle() {
   if (state.detail) { $('title').textContent = state.detail.name || ''; return; }
-  const key = { pet: 'petTab', virgin: 'TAMI', songs: 'tSongs', albums: 'tAlbums', artists: 'tArtists', playlists: 'tPlaylists', favs: 'tFavs', videos: 'tVideos', amb: 'tAmb', phone: 'tPhone', room: 'roomTab' }[state.tab];
+  export const key = { pet: 'petTab', virgin: 'TAMI', songs: 'tSongs', albums: 'tAlbums', artists: 'tArtists', playlists: 'tPlaylists', favs: 'tFavs', videos: 'tVideos', amb: 'tAmb', phone: 'tPhone', room: 'roomTab' }[state.tab];
   $('title').textContent = key === 'TAMI' ? persona().name : L(key);
 }
-function djAnnounceTrack(s) {
+export function djAnnounceTrack(s) {
   if (!s) return;
   djSpeak(L('nowPlaying', { track: (s.artist ? s.artist + ', ' : '') + (s.title || '') }));
-  const st = djLearnGet(s.id);
+  export const st = djLearnGet(s.id);
   if (state.djMode && Math.random() < 0.4) {
-    const comments = [L('cGood'), L('cLike'), L('cMachine'), L('cParty')];
-    const pick = state.favs.has(s.id) ? L('cFav') : comments[Math.floor(Math.random() * comments.length)];
+    export const comments = [L('cGood'), L('cLike'), L('cMachine'), L('cParty')];
+    export const pick = state.favs.has(s.id) ? L('cFav') : comments[Math.floor(Math.random() * comments.length)];
     setTimeout(() => { if (state.djMode) djSpeak(pick); }, 2800);
   }
 }
-function announceNowPlaying(s) {
+export function announceNowPlaying(s) {
   if (!s || s.type === 'video' || !state.djVoice) return;
   djSpeak(L('nowPlaying', { track: (s.artist ? s.artist + ', ' : '') + (s.title || '') }));
 }
-function djEngine(pool) {
-  const set = pool.slice();
+export function djEngine(pool) {
+  export const set = pool.slice();
   if (!set.length) return [];
-  const favSet = new Set(Array.from(state.favs));
-  const disliked = [];
-  const dislikedSet = new Set();
+  export const favSet = new Set(Array.from(state.favs));
+  export const disliked = [];
+  export const dislikedSet = new Set();
   for (const s of set) if (djLearnGet(s.id).skips >= 3) { disliked.push(s); dislikedSet.add(s.id); }
-  const candidatesPool = disliked.length === set.length ? set.slice() : set.filter(s => !dislikedSet.has(s.id));
-  const remaining = candidatesPool.slice();
-  const out = [];
-  const recent = [];
-  const cap = 4;
-  let guard = 0;
+  export const candidatesPool = disliked.length === set.length ? set.slice() : set.filter(s => !dislikedSet.has(s.id));
+  export const remaining = candidatesPool.slice();
+  export const out = [];
+  export const recent = [];
+  export const cap = 4;
+  export let guard = 0;
   while (remaining.length && guard < 20000) {
     guard++;
-    let pick = null;
+    export let pick = null;
     if (favSet.size && Math.random() < 0.45) {
-      const fs = remaining.filter(s => favSet.has(s.id) && !recent.includes(s.artist));
+      export const fs = remaining.filter(s => favSet.has(s.id) && !recent.includes(s.artist));
       if (fs.length) pick = fs[Math.floor(Math.random() * fs.length)];
     }
-    let tries = 0;
+    export let tries = 0;
     while (!pick && tries++ < 40) {
-      const c = remaining[Math.floor(Math.random() * remaining.length)];
-      const st = djLearnGet(c.id);
+      export const c = remaining[Math.floor(Math.random() * remaining.length)];
+      export const st = djLearnGet(c.id);
       if ((!recent.includes(c.artist) || tries > 30) && !(st.skips >= 1 && Math.random() < 0.55)) pick = c;
     }
     if (!pick) pick = remaining[0];
@@ -359,12 +359,12 @@ function djEngine(pool) {
   }
   return out.concat(remaining);
 }
-function djMix(vibe) {
-  let pool = state.songs.filter(s => !s.type || s.type !== 'video');
+export function djMix(vibe) {
+  export let pool = state.songs.filter(s => !s.type || s.type !== 'video');
   if (!pool.length) { toast(L('mixNeed')); return; }
-  let msg = L('mixIntro', { n: pool.length });
+  export let msg = L('mixIntro', { n: pool.length });
   if (vibe === 'bombar' || vibe === 'festa') {
-    const fav = pool.filter(s => state.favs.has(s.id));
+    export const fav = pool.filter(s => state.favs.has(s.id));
     if (fav.length) { pool = fav; msg = L('mixFav'); }
     else msg = L('mixNoFav');
   } else if (vibe === 'relaxar') {
@@ -384,55 +384,55 @@ function djMix(vibe) {
   renderVirgin();
   djSpeak(msg);
 }
-function artistFacts(banda) {
+export function artistFacts(banda) {
   if (!banda) return null;
   try {
-    const key = banda.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, '').trim();
+    export const key = banda.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, '').trim();
     for (const k in ARTIST_FACTS_ALL) {
       if (k === key || key.includes(k) || k.includes(key)) {
-        const arr = langArr(ARTIST_FACTS_ALL[k]);
+        export const arr = langArr(ARTIST_FACTS_ALL[k]);
         if (arr && arr.length) return arr;
       }
     }
   } catch (e) {}
   return null;
 }
-async function wikiSummary(term) {
-  const lang = lyrTrLang();
+export async function wikiSummary(term) {
+  export const lang = lyrTrLang();
   if (!term) return '';
   try {
-    const sr = await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&list=search&srlimit=1&srsearch=${encodeURIComponent(term)}`);
+    export const sr = await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&list=search&srlimit=1&srsearch=${encodeURIComponent(term)}`);
     if (!sr.ok) return '';
-    const sj = await sr.json();
-    const hit = sj && sj.query && sj.query.search && sj.query.search[0];
+    export const sj = await sr.json();
+    export const hit = sj && sj.query && sj.query.search && sj.query.search[0];
     if (!hit || !hit.title) return '';
-    const sm = await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(String(hit.title).replace(/ /g, '_'))}`);
+    export const sm = await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(String(hit.title).replace(/ /g, '_'))}`);
     if (!sm.ok) return '';
-    const mj = await sm.json();
+    export const mj = await sm.json();
     if (!mj || mj.type === 'disambiguation') return '';
-    let ex = String(mj.extract || '').replace(/\s+/g, ' ').trim();
+    export let ex = String(mj.extract || '').replace(/\s+/g, ' ').trim();
     if (!ex) return '';
     if (ex.length > 320) {
-      const cut = ex.slice(0, 320);
-      const dot = cut.lastIndexOf('. ');
+      export const cut = ex.slice(0, 320);
+      export const dot = cut.lastIndexOf('. ');
       ex = dot > 80 ? cut.slice(0, dot + 1) : cut + '…';
     }
     return ex;
   } catch (e) { return ''; }
 }
-async function tamiCuriosidade(opts) {
-  const cur = state.current;
-  const banda = cur && (cur.artist || cur.album || '').trim();
-  const af = artistFacts(banda);
+export async function tamiCuriosidade(opts) {
+  export const cur = state.current;
+  export const banda = cur && (cur.artist || cur.album || '').trim();
+  export const af = artistFacts(banda);
   if (af && af.length) {
-    const msg = af[Math.floor(Math.random() * af.length)];
+    export const msg = af[Math.floor(Math.random() * af.length)];
     djSpeak(L('factBand', { band: banda, fact: msg }));
     toast(L('factToast'));
     return true;
   }
-  const song = cur && (cur.title || cur.name || '').trim();
-  const term = banda || song;
-  let wf = '';
+  export const song = cur && (cur.title || cur.name || '').trim();
+  export const term = banda || song;
+  export let wf = '';
   if (term) wf = await wikiSummary(term);
   if (!wf && song && song !== term) wf = await wikiSummary(song);
   if (wf) {
@@ -441,48 +441,48 @@ async function tamiCuriosidade(opts) {
     return true;
   }
   if (opts && opts.generic) {
-    const gf = langArr(TAMI_FACTS_ALL);
+    export const gf = langArr(TAMI_FACTS_ALL);
     djSpeak(L('factSolo', { fact: gf[Math.floor(Math.random() * gf.length)] }));
     toast(L('factToast'));
     return true;
   }
   return false;
 }
-function tamiLocutorToggle() {
+export function tamiLocutorToggle() {
   state.djLocutor = !state.djLocutor;
   renderVirgin();
-  const c = $('p-djvoice');
+  export const c = $('p-djvoice');
   if (c) c.style.color = state.djLocutor ? 'var(--primary)' : 'var(--text)';
   djSpeak(state.djLocutor ? L('annOn') : L('annOff'));
   if (state.djLocutor) tamiFactTimerStart(); else tamiFactTimerStop();
 }
-let tamiFactTimer = null;
-function tamiFactTimerStart() {
+export let tamiFactTimer = null;
+export function tamiFactTimerStart() {
   tamiFactTimerStop();
   tamiFactTimer = setInterval(() => {
     if (state.djMode && state.djLocutor) tamiCuriosidade();
   }, 5 * 60 * 1000);
   setTimeout(() => { if (state.djLocutor && state.djMode) tamiCuriosidade(); }, 20000);
 }
-function tamiFactTimerStop() {
+export function tamiFactTimerStop() {
   if (tamiFactTimer) { clearInterval(tamiFactTimer); tamiFactTimer = null; }
 }
-function tamiPiada() {
-  const jokes = langArr(TAMI_JOKES_ALL);
-  const j = jokes[Math.floor(Math.random() * jokes.length)];
+export function tamiPiada() {
+  export const jokes = langArr(TAMI_JOKES_ALL);
+  export const j = jokes[Math.floor(Math.random() * jokes.length)];
   djSpeak(L('jokeIntro', { joke: j }));
   toast(j);
 }
-function tamiFato() {
-  const facts = langArr(TAMI_FACTS_ALL);
-  const f = facts[Math.floor(Math.random() * facts.length)];
+export function tamiFato() {
+  export const facts = langArr(TAMI_FACTS_ALL);
+  export const f = facts[Math.floor(Math.random() * facts.length)];
   djSpeak(L('factSolo', { fact: f }));
   toast(f);
 }
-function tamiSleep(min) {
-  const cycle = [15, 30, 60, 0];
-  const cur = state.sleep || 0;
-  let next = 0;
+export function tamiSleep(min) {
+  export const cycle = [15, 30, 60, 0];
+  export const cur = state.sleep || 0;
+  export let next = 0;
   if (min !== undefined) {
     if (cur === min) next = 0; else next = min;
   } else {
@@ -514,23 +514,23 @@ function tamiSleep(min) {
   }
   renderVirgin();
 }
-function tamiStats() {
-  const byId = new Map(state.songs.map((s) => [s.id, s]));
-  const entries = Object.keys(state.learn)
+export function tamiStats() {
+  export const byId = new Map(state.songs.map((s) => [s.id, s]));
+  export const entries = Object.keys(state.learn)
     .map((id) => ({ id, ...state.learn[id] }))
     .filter((e) => byId.has(e.id) && ((e.plays || 0) + (e.skips || 0)) > 0);
   entries.sort((a, b) => ((b.plays || 0) + (b.skips || 0) * 2) - ((a.plays || 0) + (a.skips || 0) * 2));
-  const totalPlays = entries.reduce((n, e) => n + (e.plays || 0), 0);
-  const list = $('modal');
-  let html = `<h3>📊 Estatísticas</h3>
+  export const totalPlays = entries.reduce((n, e) => n + (e.plays || 0), 0);
+  export const list = $('modal');
+  export let html = `<h3>📊 Estatísticas</h3>
     <div class="section">${state.songs.length} músicas · ${state.favs.size} favoritas · ${state.playlists.length} playlists · ${totalPlays} plays</div>`;
   if (!entries.length) {
     html += `<div class="empty"><div class="big">📈</div>Sem dados ainda.<br>Toque, favoritize e pule músicas que a TAMI monta seu ranking.</div>`;
   } else {
     html += `<div class="section">Mais tocadas</div>`;
     for (const e of entries.slice(0, 10)) {
-      const s = byId.get(e.id);
-      const fav = state.favs.has(e.id) ? '♥ ' : '';
+      export const s = byId.get(e.id);
+      export const fav = state.favs.has(e.id) ? '♥ ' : '';
       html += `<div class="item" onclick="closeModal()"><div class="art ${grad(seedHash(e.id) % 5)}">${cuteIcon(s.title)}</div><div class="mid"><div class="it-title">${fav}${esc(s.title)}</div><div class="it-sub">${esc(s.artist)} · ${e.plays || 0} plays${(e.skips || 0) ? ' · ' + (e.skips || 0) + ' puladas' : ''}</div></div></div>`;
     }
   }
@@ -538,7 +538,7 @@ function tamiStats() {
   list.innerHTML = html;
   $('modal-wrap').classList.add('show');
 }
-function tamiRadio() {
+export function tamiRadio() {
   if (!state.songs.length) { toast(L('radioNeed')); return; }
   if (state.radio) {
     state.radio = false;
@@ -555,7 +555,7 @@ function tamiRadio() {
   state.djPrevRepeat = state.repeat;
   state.repeat = 1;
   if (!state.djLocutor) tamiLocutorToggle();
-  const q = state.songs.filter((s) => !s.type || s.type !== 'video').slice().sort(() => Math.random() - 0.5);
+  export const q = state.songs.filter((s) => !s.type || s.type !== 'video').slice().sort(() => Math.random() - 0.5);
   state.queue = q;
   state.queueIndex = 0;
   djEntered = true;
@@ -567,19 +567,19 @@ function tamiRadio() {
   startRadioClock();
   radioWelcome(L('radioOn', { n: q.length }));
 }
-let micItems = [];
-let micHoldUntil = 0;
-let micLastIdx = -1;
-function micHold(text) {
+export let micItems = [];
+export let micHoldUntil = 0;
+export let micLastIdx = -1;
+export function micHold(text) {
   if (!state.djMic) return;
   micItems.length = 0;
   micHoldUntil = Date.now() + 250 + 60 * String(text).length;
 }
-function micBack() { micHoldUntil = 0; }
-function micStart() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+export function micBack() { micHoldUntil = 0; }
+export function micStart() {
+  export const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR || !state.djMic) return;
-  const r = new SR();
+  export const r = new SR();
   state.sr = r;
   r.lang = LANG_LOCALES[state.lang] || 'pt-BR';
   r.continuous = true;
@@ -587,17 +587,17 @@ function micStart() {
   r.maxAlternatives = 1;
   micItems.length = 0;
   micLastIdx = -1;
-  let restarted = false;
-  const doStart = () => { restarted = false; try { r.start(); } catch (e) {} };
-  const recycle = (delay) => {
+  export let restarted = false;
+  export const doStart = () => { restarted = false; try { r.start(); } catch (e) {} };
+  export const recycle = (delay) => {
     if (restarted) return;
     restarted = true;
     setTimeout(() => { state.sr = null; micStart(); }, delay);
   };
   r.onresult = (ev) => {
-    const now = Date.now();
+    export const now = Date.now();
     for (let i = Math.max(0, micLastIdx + 1); i < ev.results.length; i++) {
-      const t = ((ev.results[i] && ev.results[i][0] && ev.results[i][0].transcript) || '').trim();
+      export const t = ((ev.results[i] && ev.results[i][0] && ev.results[i][0].transcript) || '').trim();
       if (!t) continue;
       if (now < micHoldUntil) { micItems.length = 0; continue; }
       micItems.push({ t, at: now });
@@ -619,8 +619,8 @@ function micStart() {
   r.onend = () => { if (state.djMic) recycle(350); };
   doStart();
 }
-function pjMicToggle() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+export function pjMicToggle() {
+  export const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { toast('Reconhecimento de voz não suportado neste navegador.'); return; }
   if (state.djMic) { stopDjMic(); return; }
   state.djMic = true;
@@ -630,7 +630,7 @@ function pjMicToggle() {
   djSpeak(L('micListen'));
   micStart();
 }
-function stopDjMic() {
+export function stopDjMic() {
   state.djMic = false;
   $('p-djmic').style.color = 'var(--text)';
   micHoldUntil = 0;
@@ -638,37 +638,37 @@ function stopDjMic() {
   if (state.sr) { try { state.sr.stop(); } catch (e) {} state.sr = null; }
   renderVirgin();
 }
-function djNorm(t) {
+export function djNorm(t) {
   return String(t).toLowerCase()
     .replace(/[áàâãä]/g, 'a').replace(/[éèêë]/g, 'e').replace(/[íìîï]/g, 'i')
     .replace(/[óòôõö]/g, 'o').replace(/[úùûü]/g, 'u').replace(/ç/g, 'c');
 }
-function djCommand(raw) {
-  const norm = djNorm(raw);
-  const hasTami = /tami|tammi|tammy|tamy|tani|tamni/.test(norm);
-  const hasVictor = /\b(victor|vitor|viktor|victorr)\b/.test(norm);
-  const hasBoth = /ambos|as duas|os dois\b|juntos?\b|a dupla|\bdupla\b|tami e (o )?victor|victor e (a )?tami|familia|irm[aã]os|voces\b|ustedes\b|los dos\b/.test(norm);
-  const swap = /troca|trocar|muda|mudar|mude|alter|alterna|switch|chama o|chama a|chamar|chame|fala com|falar com|fale com/.test(norm);
+export function djCommand(raw) {
+  export const norm = djNorm(raw);
+  export const hasTami = /tami|tammi|tammy|tamy|tani|tamni/.test(norm);
+  export const hasVictor = /\b(victor|vitor|viktor|victorr)\b/.test(norm);
+  export const hasBoth = /ambos|as duas|os dois\b|juntos?\b|a dupla|\bdupla\b|tami e (o )?victor|victor e (a )?tami|familia|irm[aã]os|voces\b|ustedes\b|los dos\b/.test(norm);
+  export const swap = /troca|trocar|muda|mudar|mude|alter|alterna|switch|chama o|chama a|chamar|chame|fala com|falar com|fale com/.test(norm);
   if (hasBoth || (hasTami && hasVictor)) {
     if (swap) {
-      let lastV = -1;
+      export let lastV = -1;
       for (const v of ['victor', 'vitor', 'viktor', 'victorr']) lastV = Math.max(lastV, norm.lastIndexOf(v));
-      const lastT = norm.lastIndexOf('tami');
+      export const lastT = norm.lastIndexOf('tami');
       setPersona(lastT > lastV ? 'tami' : 'victor', true);
       return true;
     }
     djSpeak(L('bothIntro'), true);
     return true;
   }
-  const whereQue = /cade\b|cadê|onde\b|aonde\b|donde\b|where\b|dónde\b|procur|localiz/.test(norm);
+  export const whereQue = /cade\b|cadê|onde\b|aonde\b|donde\b|where\b|dónde\b|procur|localiz/.test(norm);
   if (whereQue && (hasTami || hasVictor)) {
-    const active = persona();
+    export const active = persona();
     if (hasVictor && !hasTami) djSpeak(active.key === 'tami' ? L('sibT') : L('whereSelf'), true);
     else if (hasTami && !hasVictor) djSpeak(active.key === 'tami' ? L('whereSelf') : L('sibV'), true);
     else djSpeak(L('bothIntro'), true);
     return true;
   }
-  const action = /bombar|festa|balada|anima|party|fiesta/.test(norm) ? 'bombar'
+  export const action = /bombar|festa|balada|anima|party|fiesta/.test(norm) ? 'bombar'
     : /relaxa|calma|calm|tranquil|light|relax|suave/.test(norm) ? 'relaxar'
     : /curiosidade|fato curioso|sabia|curios|fact|interesting|dato/.test(norm) ? 'curiosidade'
     : /locutor|radio\b|apresenta|anunci|announcer|presentador/.test(norm) ? 'locutor'
@@ -700,7 +700,7 @@ function djCommand(raw) {
     if (swap) { switchPersona(); return true; }
     djSpeak(L('comNo')); return true;
   }
-  const cur = state.current;
+  export const cur = state.current;
   switch (action) {
     case 'bombar': djSpeak(L('actBombar')); setTimeout(() => djMix('bombar'), 1500); break;
     case 'relaxar': djSpeak(L('actRelaxar')); setTimeout(() => djMix('relaxar'), 1500); break;
@@ -712,7 +712,7 @@ function djCommand(raw) {
     }
     case 'locutor': tamiLocutorToggle(); break;
     case 'timer': {
-      const m = parseInt((norm.match(/(\d+)/) || [])[1], 10);
+      export const m = parseInt((norm.match(/(\d+)/) || [])[1], 10);
       if (m && m > 0 && m <= 120) { djSpeak(L('actTimer', { n: m })); tamiSleep(m); }
       else { djSpeak(L('actTimerAsk')); }
       break;
@@ -739,13 +739,13 @@ function djCommand(raw) {
       break;
     case 'prev': djSpeak(L('actPrev')); prev(); break;
     case 'pause': {
-      const el2 = state.current && state.current.type === 'video' ? video : audio;
+      export const el2 = state.current && state.current.type === 'video' ? video : audio;
       if (el2.src && !el2.paused) { el2.pause(); djSpeak(L('actPause')); }
       else { djSpeak(L('actNothing')); }
       break;
     }
     case 'play': {
-      const el2 = state.current && state.current.type === 'video' ? video : audio;
+      export const el2 = state.current && state.current.type === 'video' ? video : audio;
       if (el2.src && el2.paused) { safePlay(el2); djSpeak('Tocando de novo!'); }
       else if (!el2.src) { djSpeak(L('actNothing')); }
       break;
@@ -763,13 +763,13 @@ function djCommand(raw) {
 }
 
 // ---------- Recomendações ----------
-function learnArtistPref() {
-  const pref = {};
+export function learnArtistPref() {
+  export const pref = {};
   for (const s of state.songs) {
-    const k = s.artist || UNKNOWN;
+    export const k = s.artist || UNKNOWN;
     if (!pref[k]) pref[k] = { artist: k, n: 0, plays: 0, likes: 0, skips: 0 };
     pref[k].n++;
-    const l = djLearnGet(s.id);
+    export const l = djLearnGet(s.id);
     pref[k].plays += l.plays;
     pref[k].likes += l.liked ? 1 : 0;
     pref[k].skips += l.skips;
@@ -777,12 +777,12 @@ function learnArtistPref() {
   }
   return pref;
 }
-function songRecScore(s, pref) {
-  const l = djLearnGet(s.id);
+export function songRecScore(s, pref) {
+  export const l = djLearnGet(s.id);
   if (l.skips >= 3) return -Infinity;
-  const p = pref[s.artist] || { n: 0, plays: 0, likes: 0, skips: 0 };
-  const known = p.plays > 0 || p.likes > 0;
-  let score = 0;
+  export const p = pref[s.artist] || { n: 0, plays: 0, likes: 0, skips: 0 };
+  export const known = p.plays > 0 || p.likes > 0;
+  export let score = 0;
   score += Math.min(p.plays * 0.6, 6);      // artistas que você mais ouve
   score += Math.min(p.likes * 2.2, 8);      // artistas com favoritas
   score += (l.liked ? 6 : 0) + (state.favs.has(s.id) ? 5 : 0);
@@ -791,16 +791,16 @@ function songRecScore(s, pref) {
   score += known ? 2 : 0.5;                 // descoberta de artistas novos (leve)
   return score;
 }
-function recReason(s, pref) {
-  const l = djLearnGet(s.id);
+export function recReason(s, pref) {
+  export const l = djLearnGet(s.id);
   if (state.favs.has(s.id) || l.liked) return 'Você curtiu ♥';
-  const p = pref[s.artist];
+  export const p = pref[s.artist];
   if (p && p.plays > 0) return 'Do artista que você mais ouve';
   if (p && p.likes > 0) return 'Você favoritou músicas dele';
   return 'Descoberta nova ✨';
 }
-function recommendTop(n) {
-  const pref = learnArtistPref();
+export function recommendTop(n) {
+  export const pref = learnArtistPref();
   return state.songs
     .filter(s => !s.type || s.type !== 'video')
     .map(s => ({ song: s, score: songRecScore(s, pref) }))
@@ -809,14 +809,14 @@ function recommendTop(n) {
     .slice(0, n)
     .map(x => ({ song: x.song, reason: recReason(x.song, pref) }));
 }
-function tamiRecomenda() {
-  const recs = recommendTop(10);
+export function tamiRecomenda() {
+  export const recs = recommendTop(10);
   if (!recs.length) {
     djSpeak(L('recNone'));
     toast('Toque e favorite músicas para eu aprender 🎧');
     return;
   }
-  const list = $('modal');
+  export const list = $('modal');
   list.innerHTML = `<h3>🎯 Recomendadas pela TAMI</h3>
     <div class="list" style="max-height:58vh;overflow-y:auto;padding:0">` +
     recs.map((r, i) => `<div class="mrow" data-rec="${i}">
@@ -832,20 +832,20 @@ function tamiRecomenda() {
   $('modal-wrap').classList.add('show');
   list.querySelectorAll('[data-rec]').forEach((row) => {
     row.onclick = () => {
-      const r = recs[+row.dataset.rec];
+      export const r = recs[+row.dataset.rec];
       playList(recs.map(x => x.song), r.song);
       closeModal();
     };
   });
   $('rec-play-all').onclick = () => {
-    const songs = recs.map(r => r.song);
+    export const songs = recs.map(r => r.song);
     playList(songs, songs[0]);
     closeModal();
   };
   djSpeak(L('recDone', { n: recs.length }));
 }
 
-function playList(list, song) {
+export function playList(list, song) {
   if (!song || !list.length) return;
   djExit();
   state.queue = list;
@@ -854,13 +854,13 @@ function playList(list, song) {
   playCurrent();
   openPlayer();
 }
-function releaseVideoUrl() {
+export function releaseVideoUrl() {
   if (state.videoUrl && state.videoUrl.startsWith('blob:')) {
     try { URL.revokeObjectURL(state.videoUrl); } catch (e) {}
   }
   state.videoUrl = null;
 }
-function playVideo(v) {
+export function playVideo(v) {
   djExit();
   ytStop();
   audio.pause();
@@ -877,12 +877,12 @@ function playVideo(v) {
   }
   video.play().catch(() => {});
 }
-function showEl(id) {
+export function showEl(id) {
   if (id === 'audio') { video.pause(); video.removeAttribute('src'); video.style.display = 'none'; ytHide(); audio.style.display = 'block'; }
   else { ytHide(); audio.pause(); audio.style.display = 'none'; video.style.display = 'block'; }
 }
-function playCurrent() {
-  const s = state.queue[state.queueIndex];
+export function playCurrent() {
+  export const s = state.queue[state.queueIndex];
   if (!s) return;
   ytStop();
   state.current = s;
@@ -898,7 +898,7 @@ function playCurrent() {
   }
   setAudioSource(s);
 }
-function setAudioSource(s) {
+export function setAudioSource(s) {
   if (codecNeeded(s)) { nativeCodecStart(s); return; }
   if (state.codec) nativeCodecStop();
   audio.src = objUrl(s);
@@ -922,12 +922,12 @@ function setAudioSource(s) {
     }
   }
 }
-function syncNativeQueue() {
+export function syncNativeQueue() {
   try {
     if (!window.TamiNative || !window.TamiNative.syncQueue) return;
     // Sem filtro: o índice enviado precisa bater com state.queue, senão o player
     // nativo pula a música errada. Quem não tem cópia ainda vai com url vazia.
-    const q = state.queue.map((x) => ({
+    export const q = state.queue.map((x) => ({
       id: String(x.id || ''),
       url: nativeHandoffUrl(x),
       title: x.title || x.name || '',
@@ -936,9 +936,9 @@ function syncNativeQueue() {
     window.TamiNative.syncQueue(JSON.stringify(q), state.queueIndex);
   } catch (e) {}
 }
-function updateMediaSession() {
+export function updateMediaSession() {
   if (!('mediaSession' in navigator)) return;
-  const s = state.queue[state.queueIndex];
+  export const s = state.queue[state.queueIndex];
   if (!s) return;
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
@@ -954,11 +954,11 @@ function updateMediaSession() {
 }
 
 // ---------- Visualizador + Efeitos (8D) ----------
-let visCtx = null, visAnalyser = null, visData = null;
-const fx = { engine: null, src: null, master: null, panner: null, lfo: null, wet: null, dry: null, rev: null, on: false };
-function ensureFx() {
+export let visCtx = null, visAnalyser = null, visData = null;
+export const fx = { engine: null, src: null, master: null, panner: null, lfo: null, wet: null, dry: null, rev: null, on: false };
+export function ensureFx() {
   if (fx.engine) return true;
-  const AC = window.AudioContext || window.webkitAudioContext;
+  export const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return false;
   try {
     fx.engine = new AC();
@@ -976,14 +976,14 @@ function ensureFx() {
     return true;
   } catch (e) { fx.engine = null; return false; }
 }
-function ensureVis() {
+export function ensureVis() {
   if (!ensureFx()) return false;
   try {
     if (!video._visAnalyser) {
-      const vAnalyser = fx.engine.createAnalyser();
+      export const vAnalyser = fx.engine.createAnalyser();
       vAnalyser.fftSize = 256;
       vAnalyser.smoothingTimeConstant = 0.82;
-      const vsrc = fx.engine.createMediaElementSource(video);
+      export const vsrc = fx.engine.createMediaElementSource(video);
       vsrc.connect(vAnalyser);
       vAnalyser.connect(fx.engine.destination);
       video._visAnalyser = vAnalyser;
@@ -993,21 +993,21 @@ function ensureVis() {
   if (fx.engine.state === 'suspended') fx.engine.resume().catch(() => {});
   return true;
 }
-function update8dUI() {
-  const b = $('p-8d');
+export function update8dUI() {
+  export const b = $('p-8d');
   if (b) { b.style.color = fx.on ? 'var(--primary)' : 'var(--text2)'; b.style.textShadow = fx.on ? 'var(--glow-soft)' : 'none'; }
 }
-function makeImpulse(duration, decay) {
-  const rate = fx.engine.sampleRate;
-  const len = Math.floor(rate * duration);
-  const buf = fx.engine.createBuffer(2, len, rate);
+export function makeImpulse(duration, decay) {
+  export const rate = fx.engine.sampleRate;
+  export const len = Math.floor(rate * duration);
+  export const buf = fx.engine.createBuffer(2, len, rate);
   for (let ch = 0; ch < 2; ch++) {
-    const d = buf.getChannelData(ch);
+    export const d = buf.getChannelData(ch);
     for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
   }
   return buf;
 }
-function tami8d() {
+export function tami8d() {
   if (!ensureFx()) { toast(L('d8Need')); return; }
   if (fx.on) {
     try {
@@ -1026,7 +1026,7 @@ function tami8d() {
       fx.panner = fx.engine.createStereoPanner();
       fx.lfo = fx.engine.createOscillator();
       fx.lfo.frequency.value = 0.12;
-      const lfoGain = fx.engine.createGain();
+      export const lfoGain = fx.engine.createGain();
       lfoGain.gain.value = 1;
       fx.lfo.connect(lfoGain);
       lfoGain.connect(fx.panner.pan);
@@ -1048,16 +1048,16 @@ function tami8d() {
   update8dUI();
   toast(fx.on ? L('d8On') : L('d8Off'));
 }
-function visAnalyserOf() {
+export function visAnalyserOf() {
   if (!visCtx) return null;
   return state.current && state.current.type === 'video' ? (video._visAnalyser || visAnalyser) : visAnalyser;
 }
-function visPlaying() {
+export function visPlaying() {
   if (!state.current) return false;
-  const el = state.current.type === 'video' ? video : audio;
+  export const el = state.current.type === 'video' ? video : audio;
   return !!(el.src && !el.paused);
 }
-function rr(g, x, y, w, h, r) {
+export function rr(g, x, y, w, h, r) {
   g.beginPath();
   g.moveTo(x + r, y);
   g.arcTo(x + w, y, x + w, y + h, r);
@@ -1066,7 +1066,7 @@ function rr(g, x, y, w, h, r) {
   g.arcTo(x, y, x + w, y, r);
   g.closePath();
 }
-function visHeart(g, cx, cy, s, color) {
+export function visHeart(g, cx, cy, s, color) {
   g.save(); g.translate(cx, cy); g.scale(s, s);
   g.beginPath();
   g.moveTo(0, 0.35);
@@ -1077,20 +1077,20 @@ function visHeart(g, cx, cy, s, color) {
   g.fillStyle = color; g.fill();
   g.restore();
 }
-function visStar(g, cx, cy, s, color) {
+export function visStar(g, cx, cy, s, color) {
   g.save(); g.translate(cx, cy); g.beginPath();
   for (let k = 0; k < 10; k++) {
-    const rad = k % 2 ? s * 0.42 : s;
-    const a = (k / 10) * Math.PI * 2 - Math.PI / 2;
-    const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
+    export const rad = k % 2 ? s * 0.42 : s;
+    export const a = (k / 10) * Math.PI * 2 - Math.PI / 2;
+    export const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
     if (k) g.lineTo(px, py); else g.moveTo(px, py);
   }
   g.closePath(); g.fillStyle = color; g.fill(); g.restore();
 }
-function visFlower(g, cx, cy, s, hue) {
+export function visFlower(g, cx, cy, s, hue) {
   g.save(); g.translate(cx, cy);
   for (let p = 0; p < 5; p++) {
-    const a = (p / 5) * Math.PI * 2 - Math.PI / 2;
+    export const a = (p / 5) * Math.PI * 2 - Math.PI / 2;
     g.beginPath();
     g.arc(Math.cos(a) * s * 0.5, Math.sin(a) * s * 0.5, s * 0.42, 0, Math.PI * 2);
     g.fillStyle = 'hsl(' + hue + ',95%,72%)'; g.fill();
@@ -1099,52 +1099,52 @@ function visFlower(g, cx, cy, s, hue) {
   g.fillStyle = 'hsl(50,100%,72%)'; g.fill();
   g.restore();
 }
-const VIS_STYLES = ['hearts', 'flowers', 'stars', 'bars'];
-const VIS_ICONS = { hearts: '♥', flowers: '✿', stars: '★', bars: '▮' };
-function visCycle() {
-  const i = VIS_STYLES.indexOf(state.visStyle);
+export const VIS_STYLES = ['hearts', 'flowers', 'stars', 'bars'];
+export const VIS_ICONS = { hearts: '♥', flowers: '✿', stars: '★', bars: '▮' };
+export function visCycle() {
+  export const i = VIS_STYLES.indexOf(state.visStyle);
   state.visStyle = VIS_STYLES[(i + 1) % VIS_STYLES.length];
-  const b = $('vis-style');
+  export const b = $('vis-style');
   if (b) b.textContent = VIS_ICONS[state.visStyle];
   if (state.db) putKV('visStyle', state.visStyle);
   toast('Visualizador: ' + ({ hearts: 'corações', flowers: 'flores', stars: 'estrelas', bars: 'barras' }[state.visStyle]));
 }
-function drawVis() {
-  const cv = $('vis');
+export function drawVis() {
+  export const cv = $('vis');
   if (cv && $('player').classList.contains('show') && visCtx && visAnalyser) {
-    const dpr = window.devicePixelRatio || 1;
-    const W = cv.clientWidth, H = cv.clientHeight;
+    export const dpr = window.devicePixelRatio || 1;
+    export const W = cv.clientWidth, H = cv.clientHeight;
     if (W) {
       // Redimensionar o canvas a cada quadro realoca o back-buffer inteiro.
       // So refaz quando o tamanho realmente mudou.
-      const wantW = Math.round(W * dpr), wantH = Math.round(H * dpr);
+      export const wantW = Math.round(W * dpr), wantH = Math.round(H * dpr);
       if (cv.width !== wantW || cv.height !== wantH) { cv.width = wantW; cv.height = wantH; }
-      const g = cv.getContext('2d');
-      const analyser = visAnalyserOf();
+      export const g = cv.getContext('2d');
+      export const analyser = visAnalyserOf();
       g.clearRect(0, 0, cv.width, cv.height);
       if (analyser) analyser.getByteFrequencyData(visData);
-      const active = visPlaying();
-      const mode = state.visStyle || 'hearts';
+      export const active = visPlaying();
+      export const mode = state.visStyle || 'hearts';
       if (mode === 'bars') {
-        const n = 32, bw = cv.width / n, t = Date.now() / 600;
+        export const n = 32, bw = cv.width / n, t = Date.now() / 600;
         for (let i = 0; i < n; i++) {
-          const raw = visData[Math.floor((i / n) * visData.length)] / 255;
-          const v = active ? raw : 0.06 + 0.04 * Math.sin(i * 0.5 + t);
-          const bh = Math.max(3, v * (cv.height - 6));
-          const x = i * bw + bw * 0.18, y = (cv.height - bh) / 2;
+          export const raw = visData[Math.floor((i / n) * visData.length)] / 255;
+          export const v = active ? raw : 0.06 + 0.04 * Math.sin(i * 0.5 + t);
+          export const bh = Math.max(3, v * (cv.height - 6));
+          export const x = i * bw + bw * 0.18, y = (cv.height - bh) / 2;
           g.fillStyle = 'hsla(' + (187 + (i / n) * 70) + ',100%,' + Math.round(50 + v * 30) + '%,.85)';
           rr(g, x, y, bw * 0.64, bh, Math.min(bw * 0.32, 5));
           g.fill();
         }
       } else {
-        const n = 18, t = Date.now() / 1000;
+        export const n = 18, t = Date.now() / 1000;
         for (let i = 0; i < n; i++) {
-          const raw = visData[Math.floor((i / n) * visData.length)] / 255;
-          const v = active ? raw : 0.15 + 0.08 * Math.sin(i + t * 2);
-          const x = (i + 0.5) * (cv.width / n);
-          const size = cv.height * (0.22 + v * 0.62);
-          const float = (t * 0.3 + i * 0.13) % 1;
-          const y = cv.height - cv.height * 0.12 - float * (cv.height * 0.82);
+          export const raw = visData[Math.floor((i / n) * visData.length)] / 255;
+          export const v = active ? raw : 0.15 + 0.08 * Math.sin(i + t * 2);
+          export const x = (i + 0.5) * (cv.width / n);
+          export const size = cv.height * (0.22 + v * 0.62);
+          export const float = (t * 0.3 + i * 0.13) % 1;
+          export const y = cv.height - cv.height * 0.12 - float * (cv.height * 0.82);
           g.globalAlpha = active ? 0.4 + v * 0.6 : 0.3;
           if (mode === 'stars') visStar(g, x, y, size * 0.55, 'hsl(' + (45 + i * 3) + ',100%,72%)');
           else if (mode === 'flowers') visFlower(g, x, y, size * 0.5, 325 - i * 4);
@@ -1159,20 +1159,20 @@ function drawVis() {
   if (visRaf) return;
   visRaf = requestAnimationFrame(drawVis);
 }
-let visRaf = 0;
-function startVis() {
-  const p = $('player');
+export let visRaf = 0;
+export function startVis() {
+  export const p = $('player');
   if (p && !p.classList.contains('show')) return;
   if (visRaf) return;
   visRaf = requestAnimationFrame(drawVis);
 }
-function stopVis() {
+export function stopVis() {
   if (visRaf) { cancelAnimationFrame(visRaf); visRaf = 0; }
 }
 audio.addEventListener('play', () => { if (visCtx && visCtx.state === 'suspended') visCtx.resume().catch(() => {}); });
 video.addEventListener('play', () => { if (visCtx && visCtx.state === 'suspended') visCtx.resume().catch(() => {}); });
 
-function togglePlay() {
+export function togglePlay() {
   if (!state.current) return;
   if (state.codec) {
     try { window.TamiNative.codecToggle(); } catch (e) {}
@@ -1182,71 +1182,71 @@ function togglePlay() {
   if (isYtMedia(state.current)) {
     try {
       if (!ytPlayer) return;
-      const st = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
+      export const st = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
       if (st === 1) ytPlayer.pauseVideo(); else ytPlayer.playVideo();
     } catch (e) {}
     renderPlayer();
     syncNativeNow(true);
     return;
   }
-  const el = state.current.type === 'video' ? video : audio;
+  export const el = state.current.type === 'video' ? video : audio;
   if (el.src) {
     if (el.paused) safePlay(el); else el.pause();
   }
   renderPlayer();
   syncNativeNow(true);
 }
-let interruptionPaused = false;
-function pauseForInterruption() {
+export let interruptionPaused = false;
+export function pauseForInterruption() {
   if (state.codec) { interruptionPaused = true; try { window.TamiNative.codecPause(); } catch (e) {} return; }
-  const el = state.current && state.current.type === 'video' ? video : audio;
+  export const el = state.current && state.current.type === 'video' ? video : audio;
   if (!state.current || !el.src || el.paused) return;
   interruptionPaused = true;
   try { el.pause(); renderPlayer(); syncNativeNow(true); } catch (e) {}
 }
-function resumeFromInterruption() {
+export function resumeFromInterruption() {
   if (!interruptionPaused || !state.current) return;
   interruptionPaused = false;
   if (state.codec) { try { window.TamiNative.codecPlayResume(); } catch (e) {} return; }
-  const el = state.current.type === 'video' ? video : audio;
+  export const el = state.current.type === 'video' ? video : audio;
   if (el.src && el.paused) { try { safePlay(el); } catch (e) {} }
 }
-let lastNativeSync = 0;
-function nativeHandoffUrl(s) {
+export let lastNativeSync = 0;
+export function nativeHandoffUrl(s) {
   if (!s) return '';
-  const path = String(s.handoffPath || '');
+  export const path = String(s.handoffPath || '');
   if (path) return path;
-  const url = String(s.url || '');
+  export const url = String(s.url || '');
   return /^(?:content|file|https?):/i.test(url) ? url : '';
 }
-function syncNativeNow(force) {
+export function syncNativeNow(force) {
   try {
     if (!window.TamiNative || !window.TamiNative.updateNowPlaying) return;
-    const s = state.current;
+    export const s = state.current;
     if (!s) return;
     if (!force && Date.now() - lastNativeSync < 5000) return;
     lastNativeSync = Date.now();
-    let pos = 0, dur = 0, playing = false;
+    export let pos = 0, dur = 0, playing = false;
     if (state.codec) {
-      let o = null;
+      export let o = null;
       try { o = JSON.parse(String(window.TamiNative.codecInfo() || '{}')); } catch (e) {}
       if (o) { pos = Math.floor((Number(o.pos) || 0)); dur = Math.floor((Number(o.dur) || 0)); playing = !!o.playing; }
     } else {
-      const el = s.type === 'video' ? video : audio;
+      export const el = s.type === 'video' ? video : audio;
       try {
         pos = Math.floor((el.currentTime || 0) * 1000);
         dur = Math.floor((el.duration || 0) * 1000);
         playing = !el.paused && !el.ended && !!el.src;
       } catch (e) {}
     }
-    const url = nativeHandoffUrl(s);
+    export const url = nativeHandoffUrl(s);
     window.TamiNative.updateNowPlaying(JSON.stringify({
       id: String(s.id || ''), title: s.title || s.name || '', artist: s.artist || s.album || '',
       url, pos, dur, playing
     }));
   } catch (e) {}
 }
-function remotePlayPause(wantPlay) {
+export function remotePlayPause(wantPlay) {
   try {
     if (state.codec) {
       try { if (wantPlay) window.TamiNative.codecPlayResume(); else window.TamiNative.codecPause(); } catch (e) {}
@@ -1254,7 +1254,7 @@ function remotePlayPause(wantPlay) {
       return;
     }
     if (!state.current) return;
-    const el = state.current.type === 'video' ? video : audio;
+    export const el = state.current.type === 'video' ? video : audio;
     if (!el || !el.src) return;
     if (wantPlay) { if (el.paused) safePlay(el); }
     else if (!el.paused) el.pause();
@@ -1262,7 +1262,7 @@ function remotePlayPause(wantPlay) {
     syncNativeNow(true);
   } catch (e) {}
 }
-function tamiRemote(cmd) {
+export function tamiRemote(cmd) {
   if (cmd === 'next') { next(true); syncNativeNow(true); }
   else if (cmd === 'prev') { prev(); syncNativeNow(true); }
   else if (cmd === 'play') remotePlayPause(true);
@@ -1272,36 +1272,36 @@ function tamiRemote(cmd) {
   else if (cmd === 'codecStopped') { if (state.codec) { state.codec = null; state.codecPlaying = false; stopCodecTick(); renderPlayer(); syncNativeNow(true); } }
   else if (cmd === 'handoffFailed') { pendingHandoff = false; remotePlayPause(true); }
 }
-function checkBackgroundHandoff() {
+export function checkBackgroundHandoff() {
   try {
     if (!window.TamiNative || !window.TamiNative.finishBackground) return;
     if (state.codec) {
       try { if (!(window.TamiNative.codecActive && window.TamiNative.codecActive())) codecEnded(); } catch (e) {}
       return;
     }
-    let active = false;
+    export let active = false;
     try { active = !!(window.TamiNative.backgroundActive && window.TamiNative.backgroundActive()); } catch (e) {}
     if (!active) return;
-    let h = '';
+    export let h = '';
     try { h = window.TamiNative.finishBackground(); } catch (e) {}
     if (!h) return;
-    let o = null;
+    export let o = null;
     try { o = JSON.parse(h); } catch (e) {}
     if (!o || !o.id) return;
-    const s = state.songs.find((x) => String(x.id) === String(o.id));
-    const posS = Math.max(0, Math.floor((o.pos || 0) / 1000) - 1);
+    export const s = state.songs.find((x) => String(x.id) === String(o.id));
+    export const posS = Math.max(0, Math.floor((o.pos || 0) / 1000) - 1);
     if (!s) return;
     if (state.current && state.current.id === s.id) {
       try { audio.currentTime = posS; if (audio.paused) safePlay(audio); } catch (e) {}
       toast('Retomando onde parou.');
       return;
     }
-    const i = state.queue.findIndex((x) => String(x.id) === String(s.id));
+    export const i = state.queue.findIndex((x) => String(x.id) === String(s.id));
     if (i >= 0) state.queueIndex = i;
     else { state.queue = [s]; state.queueIndex = 0; }
     state.current = state.queue[state.queueIndex];
     playCurrent();
-    const seekBack = () => {
+    export const seekBack = () => {
       if (audio.readyState >= 1 && audio.duration > 0) {
         try { audio.currentTime = posS; safePlay(audio); toast('Retomando onde parou.'); } catch (e) {}
       } else {
@@ -1311,24 +1311,24 @@ function checkBackgroundHandoff() {
     seekBack();
   } catch (e) {}
 }
-let pendingHandoff = false;
-function maybeHandoffToNative() {
+export let pendingHandoff = false;
+export function maybeHandoffToNative() {
   try {
     if (state.codec) return;
     if (state.djMic) return;
     if (!window.TamiNative || !window.TamiNative.handoffNow) return;
-    let active = false;
+    export let active = false;
     try { active = !!(window.TamiNative.handoffActive && window.TamiNative.handoffActive()); } catch (e) {}
     if (active) return;
-    const s = state.current;
+    export const s = state.current;
     if (!s || s.type === 'video') return;
-    const el = audio;
+    export const el = audio;
     if (!el || !el.src || el.paused || el.ended) return;
-    const url = nativeHandoffUrl(s);
+    export const url = nativeHandoffUrl(s);
     if (!url) return;
-    const pos = Math.floor((el.currentTime || 0) * 1000);
+    export const pos = Math.floor((el.currentTime || 0) * 1000);
     syncNativeQueue();
-    let ok = false;
+    export let ok = false;
     try { ok = !!window.TamiNative.handoffNow(String(s.id || ''), url, s.title || s.name || '', s.artist || s.album || '', pos); } catch (e) {}
     if (ok) { pendingHandoff = true; try { el.pause(); } catch (e) {} }
   } catch (e) {}
@@ -1339,22 +1339,22 @@ document.addEventListener('visibilitychange', () => {
     checkBackgroundHandoff();
     if (pendingHandoff) {
       pendingHandoff = false;
-      let active = false;
+      export let active = false;
       try { active = !!(window.TamiNative.handoffActive && window.TamiNative.handoffActive()); } catch (e) {}
       if (!active) {
-        const s = state.current;
-        const el = s && s.type === 'video' ? video : audio;
+        export const s = state.current;
+        export const el = s && s.type === 'video' ? video : audio;
         if (s && el && el.src && el.paused) { try { safePlay(el); } catch (e) {} }
       } else {
         // O servico nativo ainda esta encerrando: espera ele terminar antes de
         // devolver o som para a WebView (senao o app volta sem tocar).
-        let tries = 12;
-        const waitStop = () => {
-          let on = false;
+        export let tries = 12;
+        export const waitStop = () => {
+          export let on = false;
           try { on = !!(window.TamiNative.handoffActive && window.TamiNative.handoffActive()); } catch (e) {}
           if (on && tries-- > 0) { setTimeout(waitStop, 300); return; }
-          const s = state.current;
-          const el = s && s.type === 'video' ? video : audio;
+          export const s = state.current;
+          export const el = s && s.type === 'video' ? video : audio;
           if (s && el && el.src && el.paused) { try { safePlay(el); } catch (e) {} }
         };
         setTimeout(waitStop, 300);
@@ -1365,35 +1365,35 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 window.addEventListener('pagehide', () => { maybeHandoffToNative(); });
-function toggleShuffle() {
+export function toggleShuffle() {
   state.shuffle = !state.shuffle;
   renderPlayer();
   if (state.shuffle && state.queue.length) {
-    const i = Math.floor(Math.random() * state.queue.length);
-    const cur = state.queue[state.queueIndex];
+    export const i = Math.floor(Math.random() * state.queue.length);
+    export const cur = state.queue[state.queueIndex];
     state.queue[state.queueIndex] = state.queue[i];
     state.queue[i] = cur;
     state.queueIndex = i;
   }
 }
-function toggleRepeat() {
+export function toggleRepeat() {
   state.repeat = (state.repeat + 1) % 3; // 0 off, 1 all, 2 one
   renderPlayer();
 }
-function next(user) {
+export function next(user) {
   if (!state.queue.length) return;
   if (state.repeat === 2 && !user) {
     if (isYtMedia(state.current)) {
       try { if (ytPlayer && ytPlayer.seekTo) ytPlayer.seekTo(0, true); if (ytPlayer) ytPlayer.playVideo(); } catch (e) {}
       return;
     }
-    const el = state.current && state.current.type === 'video' ? video : audio;
+    export const el = state.current && state.current.type === 'video' ? video : audio;
     try { el.currentTime = 0; safePlay(el); } catch (e) {}
     return;
   }
   if (state.upNext.length) { playUpNext(); return; }
   if (state.queue.length === 1 && user) {
-    const el = state.current && state.current.type === 'video' ? video : audio;
+    export const el = state.current && state.current.type === 'video' ? video : audio;
     if (!state.codec && el && el.src) {
       try { el.currentTime = 0; if (el.paused) safePlay(el); return; } catch (e) {}
     }
@@ -1403,7 +1403,7 @@ function next(user) {
   state.queueIndex = (state.queueIndex + 1) % state.queue.length;
   playCurrent();
 }
-function addUpNext(s) {
+export function addUpNext(s) {
   if (!s) return;
   if (state.current && state.current.id === s.id) { toast(L('upNextCur')); return; }
   state.upNext = state.upNext.filter((x) => x.id !== s.id);
@@ -1411,17 +1411,17 @@ function addUpNext(s) {
   toast(L('upNextAdd', { t: s.title || s.name || '' }));
   syncUpNextBtn();
 }
-function addUpNextId(id) {
-  const s = state.songs.find((x) => String(x.id) === String(id));
+export function addUpNextId(id) {
+  export const s = state.songs.find((x) => String(x.id) === String(id));
   if (s) addUpNext(s);
 }
-function playUpNext() {
+export function playUpNext() {
   if (!state.upNext.length) return false;
-  const s = state.upNext.shift();
+  export const s = state.upNext.shift();
   if (!s) return false;
-  let curIdx = state.queue.indexOf(state.current);
+  export let curIdx = state.queue.indexOf(state.current);
   if (curIdx < 0) curIdx = state.queueIndex;
-  const pos = state.queue.indexOf(s);
+  export const pos = state.queue.indexOf(s);
   if (pos >= 0) state.queue.splice(pos, 1);
   if (pos >= 0 && pos <= curIdx) curIdx--;
   if (curIdx < 0) curIdx = 0;
@@ -1431,15 +1431,15 @@ function playUpNext() {
   syncUpNextBtn();
   return true;
 }
-function syncUpNextBtn() {
-  const b = $('p-upnext');
+export function syncUpNextBtn() {
+  export const b = $('p-upnext');
   if (b) b.style.color = state.upNext.length ? 'var(--primary)' : 'var(--text)';
-  const c = $('p-upnext-count');
+  export const c = $('p-upnext-count');
   if (c) c.textContent = state.upNext.length ? String(state.upNext.length) : '';
 }
-function openUpNext() {
-  const modal = $('modal');
-  const wrap = $('modal-wrap');
+export function openUpNext() {
+  export const modal = $('modal');
+  export const wrap = $('modal-wrap');
   if (!state.upNext.length) {
     modal.innerHTML = `<h3>${L('upNextTitle')}</h3><p style="opacity:.65">${L('upNextEmpty')}</p>
       <div id="modal-actions"><button class="btn secondary" onclick="closeModal()">${L('detClose')}</button></div>`;
@@ -1459,24 +1459,24 @@ function openUpNext() {
   }
   addModalStyles();
   wrap.classList.add('show');
-  const clr = $('upnext-clear');
+  export const clr = $('upnext-clear');
   if (clr) clr.onclick = () => { state.upNext = []; syncUpNextBtn(); openUpNext(); };
   modal.querySelectorAll('[data-un]').forEach((btn) => {
     btn.onclick = () => { state.upNext.splice(+btn.dataset.un, 1); syncUpNextBtn(); openUpNext(); };
   });
 }
-function prev() {
+export function prev() {
   if (!state.queue.length) return;
   // A regra "se ja passou de 3s, volta ao comeco" precisa olhar o elemento que
   // esta tocando de verdade: com video ou YouTube no audio.currentTime era
   // sempre 0 e o botao pulava a faixa em vez de reiniciar.
   if (isYtMedia(state.current)) {
     try {
-      const t = ytPlayer && ytPlayer.getCurrentTime ? (ytPlayer.getCurrentTime() || 0) : 0;
+      export const t = ytPlayer && ytPlayer.getCurrentTime ? (ytPlayer.getCurrentTime() || 0) : 0;
       if (t > 3) { if (ytPlayer && ytPlayer.seekTo) ytPlayer.seekTo(0, true); return; }
     } catch (e) {}
   } else {
-    const el = state.current && state.current.type === 'video' ? video : audio;
+    export const el = state.current && state.current.type === 'video' ? video : audio;
     if (el && (el.currentTime || 0) > 3) { try { el.currentTime = 0; } catch (e) {} return; }
   }
   state.queueIndex = (state.queueIndex - 1 + state.queue.length) % state.queue.length;
@@ -1506,16 +1506,16 @@ video.addEventListener('ended', () => {
   else if (state.repeat === 1 || state.queueIndex < state.queue.length - 1) next();
   else { closePlayer(); syncNativeNow(true); }
 });
-function updateProgress() {
+export function updateProgress() {
   if (state.codec) { codecTickRender(); return; }
   if (isYtMedia(state.current)) {
-    let cur = 0, dur = 0, playing = false;
+    export let cur = 0, dur = 0, playing = false;
     try {
       cur = ytPlayer && ytPlayer.getCurrentTime ? (ytPlayer.getCurrentTime() || 0) : 0;
       dur = ytPlayer && ytPlayer.getDuration ? (ytPlayer.getDuration() || 0) : 0;
       playing = !!(ytPlayer && ytPlayer.getPlayerState && ytPlayer.getPlayerState() === 1);
     } catch (e) {}
-    const seek = $('seek');
+    export const seek = $('seek');
     seek.disabled = !dur || !isFinite(dur);
     seek.max = dur || 0;
     seek.value = cur || 0;
@@ -1527,9 +1527,9 @@ function updateProgress() {
     syncNativeNow(false);
     return;
   }
-  const el = state.current && state.current.type === 'video' ? video : audio;
-  const dur = el.duration || 0;
-  const seek = $('seek');
+  export const el = state.current && state.current.type === 'video' ? video : audio;
+  export const dur = el.duration || 0;
+  export const seek = $('seek');
   seek.disabled = dur === 0;
   seek.max = dur || 0;
   seek.value = el.currentTime || 0;
@@ -1548,36 +1548,36 @@ $('seek').addEventListener('input', () => {
     syncNativeNow(true);
     return;
   }
-  const el = state.current && state.current.type === 'video' ? video : audio;
+  export const el = state.current && state.current.type === 'video' ? video : audio;
   el.currentTime = $('seek').value;
   syncNativeNow(true);
 });
-function openPlayer() {
+export function openPlayer() {
   if (!state.current) return;
   $('player').classList.add('show');
   renderPlayer();
   syncMini();
   try { startVis(); } catch (e) {}
 }
-function closePlayer() {
+export function closePlayer() {
   $('player').classList.remove('show');
   stopVis();
 }
-function renderPlayer() {
-  const s = state.current;
+export function renderPlayer() {
+  export const s = state.current;
   if (!s) return;
-  const isYt = isYtMedia(s);
+  export const isYt = isYtMedia(s);
   $('player-title').textContent = s.title || s.name || '';
   $('player-sub').textContent = (s.artist || s.album || 'TAMI') + (s.artist && s.album ? ' · ' + s.album : '');
-  const art = $('player-art');
+  export const art = $('player-art');
   if (isYt) {
     ytEnsureDom();
-    const b = $('ytbox');
+    export const b = $('ytbox');
     if (b) {
       if (art.querySelector('#ytbox')) b.style.display = 'block';
       else { art.innerHTML = ''; art.appendChild(b); b.style.display = 'block'; }
     }
-    const yPlaying = !!(ytPlayer && ytPlayer.getPlayerState && ytPlayer.getPlayerState() === 1);
+    export const yPlaying = !!(ytPlayer && ytPlayer.getPlayerState && ytPlayer.getPlayerState() === 1);
     $('p-play').textContent = yPlaying ? '⏸' : '▶';
     $('mini-play').textContent = yPlaying ? '⏸' : '▶';
     $('p-shuffle').style.color = state.shuffle ? 'var(--primary)' : 'var(--text)';
@@ -1590,7 +1590,7 @@ function renderPlayer() {
     return;
   }
   ytHide();
-  const isVideo = s.type === 'video';
+  export const isVideo = s.type === 'video';
   if (isVideo) {
     if (art.querySelector('#video')) {
       video.style.display = 'block';
@@ -1605,7 +1605,7 @@ function renderPlayer() {
       state.videoUrl = s.blob ? URL.createObjectURL(s.blob) : (s.url || '');
     }
     if (state.videoUrl && video.getAttribute('src') !== state.videoUrl) video.src = state.videoUrl;
-    const vPlaying = !video.paused;
+    export const vPlaying = !video.paused;
     $('p-play').textContent = vPlaying ? '⏸' : '▶';
     $('mini-play').textContent = vPlaying ? '⏸' : '▶';
     $('p-shuffle').style.color = state.shuffle ? 'var(--primary)' : 'var(--text)';
@@ -1623,15 +1623,15 @@ function renderPlayer() {
   video.style.display = 'none';
   art.innerHTML = '';
   if (coverUrl(s)) {
-    const img = document.createElement('img');
+    export const img = document.createElement('img');
     img.src = coverUrl(s);
     art.appendChild(img);
   } else {
-    const seed = s.album === UNKNOWN ? s.title : s.album;
+    export const seed = s.album === UNKNOWN ? s.title : s.album;
     art.innerHTML = `<div class="ph">${cuteIcon(seed)}</div>`;
   }
-  const el = audio;
-  const playing = state.codec ? !!state.codecPlaying : !el.paused;
+  export const el = audio;
+  export const playing = state.codec ? !!state.codecPlaying : !el.paused;
   $('p-play').textContent = playing ? '⏸' : '▶';
   $('mini-play').textContent = playing ? '⏸' : '▶';
   $('p-shuffle').style.color = state.shuffle ? 'var(--primary)' : 'var(--text)';
@@ -1644,8 +1644,8 @@ function renderPlayer() {
   updateProgress();
   syncMini();
 }
-function syncMini() {
-  const s = state.current;
+export function syncMini() {
+  export const s = state.current;
   if (!s) {
     $('mini').classList.remove('show');
     return;
@@ -1653,11 +1653,11 @@ function syncMini() {
   $('mini').classList.add('show');
   $('mini-title').textContent = s.title || s.name || '';
   $('mini-sub').textContent = s.artist || s.album || '';
-  const art = $('mini-art');
+  export const art = $('mini-art');
   art.innerHTML = '';
   art.className = 'art small';
   if (coverUrl(s)) {
-    const img = document.createElement('img');
+    export const img = document.createElement('img');
     img.src = coverUrl(s);
     art.appendChild(img);
   } else if (s.cover) {
@@ -1666,15 +1666,15 @@ function syncMini() {
     art.textContent = s.type === 'video' ? '▷' : '♪';
     art.classList.add(grad(1));
   }
-  const playing = s.type === 'video' ? !video.paused : !audio.paused;
+  export const playing = s.type === 'video' ? !video.paused : !audio.paused;
   $('mini-play').textContent = playing ? '⏸' : '▶';
 }
 
-function renderPet() {
+export function renderPet() {
   if (petRuntime) {
     petRuntime.render($('pet-list'));
     return;
   }
-  const list = $('pet-list');
+  export const list = $('pet-list');
   if (list && !list.innerHTML) list.innerHTML = '<div class="empty"><div class="big">◉</div>Carregando o pet…</div>';
 }

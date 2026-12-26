@@ -558,7 +558,7 @@ function timingSafeEqual(a, b) {
 // codigo-fonte pela rede. Agora a lista e fechada.
 const PUBLIC_FILES = new Set([
   'index.html', 'app.css', 'sw.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'pet.js', 'pet-domain.js', 'version', 'TAMI.apk',
-  'js/app-core.js', 'js/app-db.js', 'js/app-util.js', 'js/app-render.js', 'js/app-media.js', 'js/app-dj.js', 'js/app-pet.js', 'js/app-tools.js', 'js/app-remote.js', 'js/app-room.js', 'js/app-boot.js'
+  'js/app-bind.js'
 ]);
 
 function serveStatic(req, res, p) {
