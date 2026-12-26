@@ -39,17 +39,19 @@
   }
   window.__tamiLog = log;
   window.__tamiBooted = true;
-  window.addEventListener('error', function(ev){
-    log('ERRO: ' + (ev.message || '?') + (ev.filename ? ' @ ' + ev.filename.split('/').pop() + ':' + (ev.lineno || '?') : ''));
-  });
-  window.addEventListener('unhandledrejection', function(ev){
-    var r = ev.reason;
-    if (!r) return;
+  window.onerror = function(msg, url, line) {
+    log('ERRO: ' + String(msg) + ' Linha: ' + line + ' (' + String(url) + ')');
+    console.error('ERRO:', msg, 'Linha:', line);
+    return false;
+  };
+  window.onunhandledrejection = function(event) {
+    var r = event && event.reason;
     var msg = (r && r.message != null) ? '' + r.message : (typeof r === 'string' ? r : String(r || 'erro'));
-    if (/NotSupportedError|AbortError|InvalidStateError|EncodingError/i.test(r.name || '')) return;
+    if (/NotSupportedError|AbortError|InvalidStateError|EncodingError/i.test(r && r.name || '')) return;
     if (/has no supported source|no supported sources|not supported|cannot play|no hay fuentes|sem origens|origens suportadas|fuentes soportadas|não é possível reproduzir|de reprodução não suportado/i.test(msg)) return;
-    log('PROMISE: ' + msg);
-  });
+    log('PROMISE ERRO: ' + msg);
+    console.error('PROMISE ERRO:', r);
+  };
   window.addEventListener('DOMContentLoaded', function(){
     log('DOM pronto');
     var loaded = [];
