@@ -69,11 +69,16 @@ jobs:
           # (nenhuma funcao definida, init() nunca rodava, tela vazia).
           mkdir -p android/app/src/main/assets/js
           cp index.html app.css manifest.json sw.js icon.svg icon-192.png icon-512.png icon-maskable-512.png pet.js pet-domain.js version android/app/src/main/assets/
-          cp js/app-core.js js/app-db.js js/app-util.js js/app-render.js js/app-media.js js/app-dj.js js/app-pet.js js/app-tools.js js/app-remote.js js/app-room.js js/app-boot.js android/app/src/main/assets/js/
+          cp js/app-core.js js/app-event.js js/app-db.js js/app-util.js js/app-render.js js/app-media.js js/app-dj.js js/app-pet.js js/app-tools.js js/app-remote.js js/app-room.js js/app-boot.js android/app/src/main/assets/js/
           # Trava contra regressao: se algum script referenciado no HTML nao
           # estiver no lugar, o build falha aqui em vez de publicar APK quebrado.
           for f in $(grep -o 'src="[^"]*\.js"' index.html | sed 's/src="//;s/"//'); do
             [ -f "android/app/src/main/assets/$f" ] || { echo "::error::assets/$f ausente no APK (index.html referencia $f)"; exit 1; }
+          done
+          # Todo script js/ do repo tambem precisa estar na lista de cache do
+          # sw.js (foi o que quase escapou: o app-event.js na primeira versao).
+          for f in js/*.js; do
+            grep -q "'$f'" sw.js || { echo "::error::$f fora da lista de cache do sw.js"; exit 1; }
           done
 
       - name: Compilar APK de release

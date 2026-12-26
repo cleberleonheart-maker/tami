@@ -1,5 +1,5 @@
-const CACHE = 'tami-web-v10';
-const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './app.css', 'js/app-core.js', 'js/app-db.js', 'js/app-util.js', 'js/app-render.js', 'js/app-media.js', 'js/app-dj.js', 'js/app-pet.js', 'js/app-tools.js', 'js/app-remote.js', 'js/app-room.js', 'js/app-boot.js', './pet.js', './pet-domain.js'];
+const CACHE = 'tami-web-v11';
+const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './app.css', 'js/app-core.js', 'js/app-event.js', 'js/app-db.js', 'js/app-util.js', 'js/app-render.js', 'js/app-media.js', 'js/app-dj.js', 'js/app-pet.js', 'js/app-tools.js', 'js/app-remote.js', 'js/app-room.js', 'js/app-boot.js', './pet.js', './pet-domain.js'];
 
 self.addEventListener('install', (e) => {
   // addAll e atomico: se UM asset falhasse (404, rede), a instalacao inteira
