@@ -1,23 +1,23 @@
 // ---------- Remote control (celular via telemetria) ----------
-export let phoneTimer = 0;
-export function fmtClock(ms) { return fmtTime(ms || 0); }
-export function phoneStatusLine() {
-  export const p = state.phone;
-  export const dev = (p.dev || '').slice(0, 8);
-  export const app = p.state && p.state.app ? ' · TAMI ' + p.state.app : '';
+let phoneTimer = 0;
+function fmtClock(ms) { return fmtTime(ms || 0); }
+function phoneStatusLine() {
+  const p = state.phone;
+  const dev = (p.dev || '').slice(0, 8);
+  const app = p.state && p.state.app ? ' · TAMI ' + p.state.app : '';
   if (p.online) return `<span class="dot on" style="display:inline-block"></span> Celular conectado (${esc(dev)}${app})`;
   return '<span class="dot" style="display:inline-block"></span> Celular offline — abra o TAMI no Android';
 }
-export function phonePlaying() {
-  export const s = state.phone.state;
+function phonePlaying() {
+  const s = state.phone.state;
   return s && s.playing && s.current;
 }
-export async function pollRemote() {
+async function pollRemote() {
   if (!getRemote()) { state.phone.online = false; try { renderPhone(); } catch (e) {} return; }
   try {
-    export const r = await fetch(getRemote() + '/remote', { cache: 'no-store', headers: remoteHeaders() });
+    const r = await fetch(getRemote() + '/remote', { cache: 'no-store', headers: remoteHeaders() });
     if (!r.ok) throw new Error('!ok');
-    export const d = await r.json();
+    const d = await r.json();
     state.phone.dev = d.dev || '';
     state.phone.state = d.state || null;
     state.phone.songs = d.songs && d.songs.songs ? d.songs.songs : null;
@@ -30,36 +30,36 @@ export async function pollRemote() {
     renderPhone();
   }
 }
-export async function sendCmd(cmd, value) {
+async function sendCmd(cmd, value) {
   try {
     await fetch(getRemote() + '/cmd', {
       method: 'POST', headers: remoteHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ cmd, value })
     });
   } catch (e) { toast('Sem conexão com o servidor do celular.'); }
 }
-export function companionExec(cmd, value) {
+function companionExec(cmd, value) {
   try {
     switch (cmd) {
       case 'toggle': togglePlay(); break;
       case 'next': pjNext(); break;
       case 'prev': prev(); break;
       case 'seek': {
-        export const t = Math.max(0, (+value || 0) / 1000);
+        const t = Math.max(0, (+value || 0) / 1000);
         if (state.current && state.current.type === 'video') video.currentTime = t;
         else audio.currentTime = t;
         break;
       }
       case 'volume': {
-        export const v = Math.min(100, Math.max(0, +value || 0)) / 100;
+        const v = Math.min(100, Math.max(0, +value || 0)) / 100;
         audio.volume = v; video.volume = v;
         break;
       }
     }
   } catch (e) {}
 }
-export function companionState() {
-  export const el = state.current && state.current.type === 'video' ? video : audio;
-  export const cur = state.current ? {
+function companionState() {
+  const el = state.current && state.current.type === 'video' ? video : audio;
+  const cur = state.current ? {
     id: state.current.id, title: state.current.title, artist: state.current.artist,
     album: state.current.album, durationMs: state.current.durationMs
   } : null;
@@ -74,19 +74,19 @@ export function companionState() {
     queue: (state.queue || []).slice(0, 50).map((s) => ({ id: s.id, title: s.title, artist: s.artist, durationMs: s.durationMs }))
   };
 }
-export function publishState() {
+function publishState() {
   if (!state.db) return;
   // Precisa usar o mesmo endereco configurado na aba Celular: com '/api/state'
   // relativo o estado ia para o servidor da propria pagina, e nao para o PC.
-  export const base = getRemote();
+  const base = getRemote();
   try { fetch(base + '/api/state', { method: 'POST', headers: remoteHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ dev: state.nick || navigator.platform || 'PC', state: companionState() }) }).catch(() => {}); } catch (e) {}
 }
-export let companionEvents = null;
-export let companionTimer = 0;
-export async function probeCompanion() {
+let companionEvents = null;
+let companionTimer = 0;
+async function probeCompanion() {
   try {
-    export const base = getRemote();
-    export const r = await fetch(base + '/__companion__', { cache: 'no-store', headers: remoteHeaders() });
+    const base = getRemote();
+    const r = await fetch(base + '/__companion__', { cache: 'no-store', headers: remoteHeaders() });
     if (!r.ok) return;
     await r.json();
     window.__COMPANION__ = true;
@@ -94,10 +94,10 @@ export async function probeCompanion() {
     if (companionEvents) { try { companionEvents.close(); } catch (e) {} companionEvents = null; }
     if (companionTimer) { clearInterval(companionTimer); companionTimer = 0; }
     // EventSource nao aceita cabecalhos: o token vai na query (?t=).
-    export const es = new EventSource(base + '/api/events' + remoteQuery());
+    const es = new EventSource(base + '/api/events' + remoteQuery());
     es.onmessage = (ev) => {
       try {
-        export const m = JSON.parse(ev.data);
+        const m = JSON.parse(ev.data);
         if (!m || !m.cmd) return;
         if (m.cmd === 'newlib') { autoImportCompanion(m.value); return; }
         companionExec(m.cmd, m.value);
@@ -109,20 +109,20 @@ export async function probeCompanion() {
     setTimeout(publishState, 1000);
   } catch (e) {}
 }
-export function stopCompanion() {
+function stopCompanion() {
   if (companionEvents) { try { companionEvents.close(); } catch (e) {} companionEvents = null; }
   if (companionTimer) { clearInterval(companionTimer); companionTimer = 0; }
 }
 window.addEventListener('pagehide', () => { stopCompanion(); stopYtTicker(); });
-export function phoneSet() {
-  export let v = ($('phone-addr').value || '').trim().replace(/\/+$/, '');
+function phoneSet() {
+  let v = ($('phone-addr').value || '').trim().replace(/\/+$/, '');
   if (!v) { toast('Digite o endereço do servidor.'); return; }
   if (!/^https?:\/\//i.test(v)) v = 'http://' + v;
   // O token do servidor pode vir na query: http://ip:8081?t=SEGREDO.
   // Ele e guardado separado e vai no cabecalho das requisicoes.
   try {
-    export const u = new URL(v);
-    export const t = u.searchParams.get('t');
+    const u = new URL(v);
+    const t = u.searchParams.get('t');
     if (t) {
       REMOTE_TOKEN = t;
       try { localStorage.setItem('tami-token', t); } catch (e2) {}
@@ -137,18 +137,18 @@ export function phoneSet() {
   $('phone-addr').value = v;
   pollRemote();
 }
-export function phoneTokenSet() {
-  export const el = $('phone-token');
-  export const t = el ? String(el.value || '').trim() : '';
+function phoneTokenSet() {
+  const el = $('phone-token');
+  const t = el ? String(el.value || '').trim() : '';
   REMOTE_TOKEN = t;
   try { t ? localStorage.setItem('tami-token', t) : localStorage.removeItem('tami-token'); } catch (e) {}
   toast(t ? L('phoneTokenSet') : L('phoneTokenClear'));
   pollRemote();
 }
-export function phoneTokenClear() {
+function phoneTokenClear() {
   REMOTE_TOKEN = '';
   try { localStorage.removeItem('tami-token'); } catch (e) {}
-  export const el = $('phone-token');
+  const el = $('phone-token');
   if (el) el.value = '';
   toast(L('phoneTokenClear'));
   pollRemote();
@@ -156,8 +156,8 @@ export function phoneTokenClear() {
 // navigator.clipboard so existe em contexto seguro (https/localhost). Na LAN
 // (http://192.168.x.x:8081) ele e undefined e a chamada estourava. O fallback
 // usa um textarea temporario, que funciona em qualquer contexto.
-export function copyToClipboard(text) {
-  export const t = String(text || '');
+function copyToClipboard(text) {
+  const t = String(text || '');
   try {
     if (navigator.clipboard && window.isSecureContext) {
       return navigator.clipboard.writeText(t).then(() => true).catch(() => fallbackCopy(t));
@@ -165,26 +165,26 @@ export function copyToClipboard(text) {
   } catch (e) {}
   return Promise.resolve(fallbackCopy(t));
 }
-export function fallbackCopy(t) {
+function fallbackCopy(t) {
   try {
-    export const ta = document.createElement('textarea');
+    const ta = document.createElement('textarea');
     ta.value = t;
     ta.setAttribute('readonly', '');
     ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
     document.body.appendChild(ta);
     ta.select();
     ta.setSelectionRange(0, ta.value.length);
-    export const ok = document.execCommand('copy');
+    const ok = document.execCommand('copy');
     document.body.removeChild(ta);
     return !!ok;
   } catch (e) { return false; }
 }
-export function phoneCopyLink() {
-  export const pub = (state.phone.server && state.phone.server.publicUrl) || getRemote();
+function phoneCopyLink() {
+  const pub = (state.phone.server && state.phone.server.publicUrl) || getRemote();
   copyToClipboard(pub).then((ok) => toast(ok ? L('roomLinkCopied') : pub));
 }
-export function phoneShareLink() {
-  export const pub = (state.phone.server && (state.phone.server.publicUrl || state.phone.server.url)) || getRemote();
+function phoneShareLink() {
+  const pub = (state.phone.server && (state.phone.server.publicUrl || state.phone.server.url)) || getRemote();
   try {
     if (navigator.share) {
       navigator.share({ title: 'Servidor TAMI', text: 'Servidor TAMI: ' + pub, url: pub }).catch(() => {});
@@ -193,44 +193,44 @@ export function phoneShareLink() {
     }
   } catch (e) {}
 }
-export function roomInviteText() {
-  export const pub = state.phone.server && (state.phone.server.publicUrl || state.phone.server.url);
+function roomInviteText() {
+  const pub = state.phone.server && (state.phone.server.publicUrl || state.phone.server.url);
   if (!pub) return state.room.code;
-  export const host = pub.replace(/^https?:\/\//, '').split(/[:/?#]/)[0];
+  const host = pub.replace(/^https?:\/\//, '').split(/[:/?#]/)[0];
   if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|localhost)/.test(host)) return state.room.code;
   return '🫂 Sala TAMI ' + state.room.code + ' · servidor: ' + pub;
 }
-export function phonePlay() { sendCmd('toggle'); }
-export function phonePrev() { sendCmd('prev'); }
-export function phoneNext() { sendCmd('next'); }
-export function phoneSeekNow(v) { sendCmd('seek', Math.round(+v * 1000)); }
-export function phoneVolume(v) { sendCmd('volume', Math.round(+v * 100)); }
-export function phoneReload() {
+function phonePlay() { sendCmd('toggle'); }
+function phonePrev() { sendCmd('prev'); }
+function phoneNext() { sendCmd('next'); }
+function phoneSeekNow(v) { sendCmd('seek', Math.round(+v * 1000)); }
+function phoneVolume(v) { sendCmd('volume', Math.round(+v * 100)); }
+function phoneReload() {
   pollRemote().then(() => toast('Lista do celular atualizada.'));
 }
-export async function companionRestore() {
+async function companionRestore() {
   try {
-    export const r = await fetch(getRemote() + '/remote', { cache: 'no-store' });
+    const r = await fetch(getRemote() + '/remote', { cache: 'no-store' });
     if (!r.ok) return;
-    export const d = await r.json();
-    export const st = d.state || {};
-    export const q = Array.isArray(st.queue) ? st.queue.filter((x) => x && x.id) : [];
+    const d = await r.json();
+    const st = d.state || {};
+    const q = Array.isArray(st.queue) ? st.queue.filter((x) => x && x.id) : [];
     if (!q.length || !(state.songs || []).length) return;
-    export const pool = new Map(state.songs.map((s) => [s.id, s]));
-    export const list = [];
+    const pool = new Map(state.songs.map((s) => [s.id, s]));
+    const list = [];
     for (const x of q) { const sm = pool.get(x.id); if (sm) list.push(sm); }
     if (!list.length) return;
-    export const curId = st.current && st.current.id;
-    export let idx = curId ? list.findIndex((s) => s.id === curId) : 0;
+    const curId = st.current && st.current.id;
+    let idx = curId ? list.findIndex((s) => s.id === curId) : 0;
     if (idx < 0) idx = 0;
     state.queue = list;
     state.queueIndex = idx;
     playCurrent();
-    export const el = state.current && state.current.type === 'video' ? video : audio;
+    const el = state.current && state.current.type === 'video' ? video : audio;
     if (el) {
-      export const pauseIfPaused = () => { if (st.playing === false) { try { el.pause(); } catch (e) {} } };
-      export const pos = (Number(st.positionMs) || 0) / 1000;
-      export const applyPos = () => {
+      const pauseIfPaused = () => { if (st.playing === false) { try { el.pause(); } catch (e) {} } };
+      const pos = (Number(st.positionMs) || 0) / 1000;
+      const applyPos = () => {
         try { if (pos > 0) el.currentTime = pos; pauseIfPaused(); } catch (e) {}
       };
       if (el.readyState >= 1) applyPos();
@@ -239,15 +239,15 @@ export async function companionRestore() {
     }
   } catch (e) {}
 }
-export async function autoImportCompanion(v) {
+async function autoImportCompanion(v) {
   try {
-    export const r = await fetch(getRemote() + '/remote', { cache: 'no-store' });
+    const r = await fetch(getRemote() + '/remote', { cache: 'no-store' });
     if (!r.ok) return;
-    export const d = await r.json();
-    export const list = (d.songs && d.songs.songs) || [];
+    const d = await r.json();
+    const list = (d.songs && d.songs.songs) || [];
     if (!list.length) return;
-    export const existing = new Set((state.songs || []).map((s) => s.url).filter(Boolean));
-    export let added = 0;
+    const existing = new Set((state.songs || []).map((s) => s.url).filter(Boolean));
+    let added = 0;
     for (const x of list) {
       if (!x.url || existing.has(x.url)) continue;
       try {
@@ -270,28 +270,28 @@ export async function autoImportCompanion(v) {
     }
   } catch (e) {}
 }
-export function renderPhone() {
-  export const cv = $('phone-view');
+function renderPhone() {
+  const cv = $('phone-view');
   if (!cv) return;
-  export const wasQ = document.activeElement && document.activeElement.id === 'phone-q';
-  export const addrEl = $('phone-addr');
+  const wasQ = document.activeElement && document.activeElement.id === 'phone-q';
+  const addrEl = $('phone-addr');
   // O polling de 3s redesenha a aba inteira. Sem guardar o rascunho do
   // endereco, tudo que o usuario digitava era apagado a cada rodada.
   if (addrEl && document.activeElement !== addrEl) phoneAddrDraftValue = addrEl.value;
-  export const wasAddr = document.activeElement && document.activeElement.id === 'phone-addr';
-  export const wasToken = document.activeElement && document.activeElement.id === 'phone-token';
-  export const tokenEl = $('phone-token');
+  const wasAddr = document.activeElement && document.activeElement.id === 'phone-addr';
+  const wasToken = document.activeElement && document.activeElement.id === 'phone-token';
+  const tokenEl = $('phone-token');
   // Mesmo problema do endereco: o token digitado sumia no redesenho.
   if (tokenEl && document.activeElement !== tokenEl) phoneTokenDraftValue = tokenEl.value;
-  export const p = state.phone;
-  export const s = p.state || {};
-  export const cur = s.current || null;
-  export const q = s.queue && s.queue.length ? s.queue : [];
-  export const songs = p.songs || [];
-  export const pub = (p.server && (p.server.publicUrl || p.server.url)) || getRemote();
-  export const pubHost = pub.replace(/^https?:\/\//, '').split(/[:/?#]/)[0];
-  export const isPubRemote = /^https:\/\//i.test(pub) || !/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|localhost)/.test(pubHost);
-  export let html = `<div class="phone-card">
+  const p = state.phone;
+  const s = p.state || {};
+  const cur = s.current || null;
+  const q = s.queue && s.queue.length ? s.queue : [];
+  const songs = p.songs || [];
+  const pub = (p.server && (p.server.publicUrl || p.server.url)) || getRemote();
+  const pubHost = pub.replace(/^https?:\/\//, '').split(/[:/?#]/)[0];
+  const isPubRemote = /^https:\/\//i.test(pub) || !/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|localhost)/.test(pubHost);
+  let html = `<div class="phone-card">
     <div class="phone-status">${phoneStatusLine()}</div>
     <div style="display:flex;gap:6px;margin:10px 2px 6px">
       <input id="phone-addr" value="${esc(phoneAddrDraft())}" placeholder="http://seu-pc:8081" style="flex:1;min-width:0;padding:8px 10px;border:1px solid var(--border,#333);border-radius:10px;background:var(--bg2,#16161d);color:var(--text,#eee);font-size:13px">
@@ -327,7 +327,7 @@ export function renderPhone() {
     </div>`;
 
   if (cur) {
-    export const playing = phonePlaying();
+    const playing = phonePlaying();
     html += `<div class="phone-song">
       <div class="art grad-e" style="width:54px;height:54px;font-size:20px">${esc(initials((cur.album && cur.album !== UNKNOWN ? cur.album : cur.title) || '?'))}</div>
       <div class="mid">
@@ -359,7 +359,7 @@ export function renderPhone() {
   <div class="phone-clist" id="phone-queue">`;
   if (q.length) {
     q.slice(0, 20).forEach((x, i) => {
-      export const active = cur && cur.id === x.id;
+      const active = cur && cur.id === x.id;
       html += `<div class="item${active ? ' play' : ''}">
         <div class="art small grad-${'abcde'[i % 5]}"></div>
         <div class="mid"><div class="it-title">${esc(x.title)}</div><div class="it-sub">${esc(x.artist || '')}</div></div>
@@ -383,10 +383,10 @@ export function renderPhone() {
   </div>
   <div id="phone-songs">`;
   if (songs.length) {
-    export const filtered = phoneApply(songs);
+    const filtered = phoneApply(songs);
     if (filtered.length) {
-      export const showAll = !!phoneSearch || filtered.length <= 50;
-      export const list = showAll ? filtered : filtered.slice(0, 50);
+      const showAll = !!phoneSearch || filtered.length <= 50;
+      const list = showAll ? filtered : filtered.slice(0, 50);
       for (const x of list) {
         html += `<div class="item">
           <div class="art small">${esc(initials((x.album && x.album !== UNKNOWN ? x.album : x.title) || '?'))}</div>
@@ -402,7 +402,7 @@ export function renderPhone() {
   }
   html += `</div>`;
 
-  export const pvids = p.videos || [];
+  const pvids = p.videos || [];
   html += `<div class="section" style="display:flex;align-items:center;justify-content:space-between">${esc(L('phVideoSec'))}${pvids.length ? ' · ' + pvids.length : ''}${pvids.length ? `<span class="elink" style="font-size:12px" onclick="autoImportCompanionVideos()">${esc(L('phVideoSave'))}</span>` : ''}</div>
   <div id="phone-videos">`;
   if (pvids.length) {
@@ -418,82 +418,82 @@ export function renderPhone() {
   html += `</div>`;
 
   cv.innerHTML = html;
-  export const sk = $('phone-seek');
+  const sk = $('phone-seek');
   if (sk) {
     sk.oninput = () => { phoneSeekNow(sk.value); };
     sk.ontouchstart = (e) => e.stopPropagation();
   }
-  export const vl = $('phone-vol');
+  const vl = $('phone-vol');
   if (vl) {
-    export let t = 0;
+    let t = 0;
     vl.oninput = () => { clearTimeout(t); t = setTimeout(() => phoneVolume(vl.value), 250); };
   }
-  export const qe = $('phone-q');
+  const qe = $('phone-q');
   if (qe) {
     qe.value = phoneSearch;
     qe.oninput = () => { phoneSearch = qe.value; renderPhone(); };
     qe.onpointerup = (e) => e.stopPropagation();
     if (wasQ) qe.focus();
   }
-  export const ae = $('phone-addr');
+  const ae = $('phone-addr');
   if (ae) {
     ae.onpointerup = (e) => e.stopPropagation();
     ae.oninput = () => { phoneAddrDraftValue = ae.value; };
     if (wasAddr) { try { ae.focus(); ae.setSelectionRange(ae.value.length, ae.value.length); } catch (e) {} }
   }
-  export const te = $('phone-token');
+  const te = $('phone-token');
   if (te) {
     te.onpointerup = (e) => e.stopPropagation();
     te.oninput = () => { phoneTokenDraftValue = te.value; };
     if (wasToken) { try { te.focus(); te.setSelectionRange(te.value.length, te.value.length); } catch (e) {} }
   }
-  export const so = $('phone-sort');
+  const so = $('phone-sort');
   if (so) {
     so.onchange = () => { phoneSort = so.value; renderPhone(); };
     so.onpointerup = (e) => { e.stopPropagation(); };
   }
   cv.querySelectorAll('[data-pvi]').forEach((row) => {
     row.onclick = () => {
-      export const x = pvids[+row.dataset.pvi];
+      const x = pvids[+row.dataset.pvi];
       if (x && x.url) playRemoteItem({ url: x.url, title: x.title, artist: x.artist || '', durationMs: x.durationMs || 0, video: true });
     };
   });
 }
-export let phoneSearch = '';
-export let phoneSort = 'orig';
-export let phoneAddrDraftValue = '';
-export let phoneTokenDraftValue = '';
-export function phoneAddrDraft() {
+let phoneSearch = '';
+let phoneSort = 'orig';
+let phoneAddrDraftValue = '';
+let phoneTokenDraftValue = '';
+function phoneAddrDraft() {
   return phoneAddrDraftValue || getRemote();
 }
-export function phoneApply(list) {
-  export let l = list;
+function phoneApply(list) {
+  let l = list;
   if (phoneSearch) {
-    export const q = phoneSearch.trim().toLowerCase();
+    const q = phoneSearch.trim().toLowerCase();
     l = l.filter((x) =>
       (x.title || '').toLowerCase().includes(q) ||
       (x.artist || '').toLowerCase().includes(q) ||
       (x.album || '').toLowerCase().includes(q));
   }
   if (phoneSort !== 'orig') {
-    export const key = phoneSort;
+    const key = phoneSort;
     l = l.slice().sort((a, b) => String(a[key] || '').localeCompare(String(b[key] || ''), 'pt'));
   }
   return l;
 }
-export function startPhonePoll() {
+function startPhonePoll() {
   clearInterval(phoneTimer);
   phoneTimer = setInterval(pollRemote, 3000);
   pollRemote();
 }
 
 // ---------- Vídeos do computador (servidor) ----------
-export function playRemoteItem(item) {
+function playRemoteItem(item) {
   if (!item || !item.url) return;
   try { djExit(); } catch (e) {}
   audio.pause(); video.pause();
   releaseVideoUrl();
-  export const it = {
+  const it = {
     id: 'rem-' + Math.random().toString(36).slice(2, 10),
     title: item.title || 'Mídia', artist: item.artist || '',
     album: item.album || UNKNOWN, durationMs: item.durationMs || 0,
@@ -502,20 +502,20 @@ export function playRemoteItem(item) {
   state.current = it;
   openPlayer();
   renderPlayer();
-  export const el = it.type === 'video' ? video : audio;
+  const el = it.type === 'video' ? video : audio;
   showEl(it.type === 'video' ? 'video' : 'audio');
   el.src = item.url;
   el.play().catch(() => {});
 }
-export async function autoImportCompanionVideos(list) {
+async function autoImportCompanionVideos(list) {
   try {
-    export const r = await fetch(getRemote() + '/remote', { cache: 'no-store' });
+    const r = await fetch(getRemote() + '/remote', { cache: 'no-store' });
     if (!r.ok) return;
-    export const d = await r.json();
-    export const vids = list || (d.songs && d.songs.videos) || [];
+    const d = await r.json();
+    const vids = list || (d.songs && d.songs.videos) || [];
     if (!vids.length) { toast(L('phNoVidServer')); return; }
-    export const existing = new Set((state.videos || []).map((v) => v.url).filter(Boolean));
-    export let added = 0;
+    const existing = new Set((state.videos || []).map((v) => v.url).filter(Boolean));
+    let added = 0;
     for (const x of vids) {
       if (!x.url || existing.has(x.url)) continue;
       try {

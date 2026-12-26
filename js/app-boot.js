@@ -1,5 +1,5 @@
 // ---------- Boot ----------
-export async function reloadAll() {
+async function reloadAll() {
   // Se a leitura falhar, mantem o que ja estava na tela: zerar aqui
   // apagava a biblioteca inteira da visao do usuario sem aviso.
   try { state.songs = await getAll('songs'); } catch (e) { console.warn('getAll songs', e); }
@@ -9,7 +9,7 @@ export async function reloadAll() {
   buildAlbums();
   renderAll();
 }
-export async function init() {
+async function init() {
   try { registerTabs(); } catch (e) { console.warn('tabs', e); }
   applyLang();
   state.db = await ensureDB();
@@ -25,7 +25,7 @@ export async function init() {
   }
   await reloadAll();
   try {
-    export const petModule = await import('./pet.js');
+    const petModule = await import('./pet.js');
     petRuntime = petModule.createPetRuntime({
       load: () => getKV('petSave'),
       save: (value) => putKV('petSave', value),
@@ -37,32 +37,32 @@ export async function init() {
     await petRuntime.init($('pet-list'));
   } catch (e) {
     console.warn('pet init', e);
-    export const petList = $('pet-list');
+    const petList = $('pet-list');
     if (petList) petList.innerHTML = '<div class="empty"><div class="big">◉</div>Não foi possível abrir o pet agora.</div>';
   }
   try {
-    export const favs = await getKV('favs');
+    const favs = await getKV('favs');
     if (favs) state.favs = new Set(favs);
-    export const learn = await getKV('learn');
+    const learn = await getKV('learn');
     if (learn) state.learn = learn;
-    export const nick = await getKV('nick');
+    const nick = await getKV('nick');
     if (nick) { state.nick = nick; $('profile-avatar').textContent = initials(nick); }
-    export const theme = await getKV('theme');
+    const theme = await getKV('theme');
     if (theme) { state.theme = theme; applyTheme(); }
-    export const accent = await getKV('accent');
+    const accent = await getKV('accent');
     if (accent && ACCENTS.includes(accent)) { state.accent = accent; applyTheme(); }
-    export const visStyle = await getKV('visStyle');
+    const visStyle = await getKV('visStyle');
     if (visStyle && VIS_STYLES.includes(visStyle)) {
       state.visStyle = visStyle;
-      export const vb = $('vis-style'); if (vb) vb.textContent = VIS_ICONS[visStyle];
+      const vb = $('vis-style'); if (vb) vb.textContent = VIS_ICONS[visStyle];
     }
-    export const pers = (() => { try { return localStorage.getItem('tami-persona') || ''; } catch (e) { return ''; } })();
+    const pers = (() => { try { return localStorage.getItem('tami-persona') || ''; } catch (e) { return ''; } })();
     if (PERSONAS[pers]) state.persona = pers;
-    export const amb = await getKV('amb');
+    const amb = await getKV('amb');
     if (amb) { state.amb = Object.assign(state.amb, amb); state.amb.playing = false; }
-    export const idx = await getKV('lastSong');
+    const idx = await getKV('lastSong');
     if (idx && state.songs.length) {
-      export const i = state.songs.findIndex((s) => s.id === idx.id);
+      const i = state.songs.findIndex((s) => s.id === idx.id);
       if (i >= 0 && idx.playing !== false) {
         state.queue = state.songs.slice(i).concat(state.songs.slice(0, i));
         state.queueIndex = 0;
@@ -78,8 +78,8 @@ export async function init() {
   // Navegacao por hash: permite atalhos do PWA e links diretos para uma aba
   // (ex.: index.html#songs). so troca se o hash for uma aba valida e diferente.
   try {
-    export const VALID_TABS = ['pet', 'virgin', 'songs', 'albums', 'artists', 'playlists', 'favs', 'videos', 'amb', 'phone', 'room'];
-    export const h = (location.hash || '').replace(/^#/, '');
+    const VALID_TABS = ['pet', 'virgin', 'songs', 'albums', 'artists', 'playlists', 'favs', 'videos', 'amb', 'phone', 'room'];
+    const h = (location.hash || '').replace(/^#/, '');
     if (h && VALID_TABS.includes(h) && h !== state.tab) selectTab(h);
   } catch (e) { console.warn('hash nav', e); }
   try { startPhonePoll(); } catch (e) {}
@@ -92,17 +92,17 @@ export async function init() {
     if (state.djVoice) djSpeak(L('welcome'));
   }, { once: true, passive: true });
   document.addEventListener('pointerdown', () => { ensureVis(); }, { passive: true });
-  export let idleLastUse = Date.now(), idleLastNotif = 0;
-  export function noteUse() { idleLastUse = Date.now(); idleLastNotif = 0; }
+  let idleLastUse = Date.now(), idleLastNotif = 0;
+  function noteUse() { idleLastUse = Date.now(); idleLastNotif = 0; }
   document.addEventListener('pointerdown', noteUse, { passive: true });
   document.addEventListener('keydown', noteUse, { passive: true });
   document.addEventListener('touchstart', noteUse, { passive: true });
   setInterval(() => {
     if (window.TamiNative) return;
-    export const now = Date.now();
+    const now = Date.now();
     if (now - idleLastUse >= 30 * 60000 && (!idleLastNotif || now - idleLastNotif >= 30 * 60000)) {
       idleLastNotif = now;
-      export const msg = L('idleSleep');
+      const msg = L('idleSleep');
       toast(persona().name + ': ' + msg);
       if (state.djVoice) djSpeak(msg);
       if ('Notification' in window && Notification.permission === 'granted') {
@@ -125,7 +125,7 @@ export async function init() {
   renderPet();
   renderVirgin();
 }
-export function registerTabs() {
+function registerTabs() {
   $('fileSongs').onchange = (e) => { if (e.target.files.length) importFiles([...e.target.files], 'song'); e.target.value = ''; };
   $('fileVideos').onchange = (e) => { if (e.target.files.length) importFiles([...e.target.files], 'video'); e.target.value = ''; };
   $('search').oninput = () => {
@@ -141,16 +141,16 @@ export function registerTabs() {
   };
   $('vol').oninput = () => { const v = +$('vol').value; audio.volume = v; video.volume = v; };
   $('p-speed').onclick = cycleSpeed;
-  export let dragDepth = 0;
+  let dragDepth = 0;
   document.addEventListener('dragenter', (e) => { e.preventDefault(); dragDepth++; $('drop-overlay').classList.add('show'); });
   document.addEventListener('dragleave', (e) => { e.preventDefault(); if (--dragDepth <= 0) { dragDepth = 0; $('drop-overlay').classList.remove('show'); } });
   document.addEventListener('dragover', (e) => e.preventDefault());
   document.addEventListener('drop', async (e) => {
     e.preventDefault(); dragDepth = 0; $('drop-overlay').classList.remove('show');
-    export const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+    const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
     if (!files.length) return;
-    export const songs = files.filter((f) => /\.(mp3|m4a|flac|ogg|wav|aac|opus)$/i.test(f.name));
-    export const vids = files.filter((f) => /\.(mp4|mkv|webm|mov|avi)$/i.test(f.name));
+    const songs = files.filter((f) => /\.(mp3|m4a|flac|ogg|wav|aac|opus)$/i.test(f.name));
+    const vids = files.filter((f) => /\.(mp4|mkv|webm|mov|avi)$/i.test(f.name));
     if (songs.length) await importFiles(songs, 'song');
     if (vids.length) await importFiles(vids, 'video');
     if (!songs.length && !vids.length) toast('Arraste arquivos de áudio/vídeo');
@@ -158,15 +158,15 @@ export function registerTabs() {
   // Bus topology: um único botão de importação flutuante
   createFab();
 }
-export async function scanDeviceMusic() {
+async function scanDeviceMusic() {
   if (!(window.TamiNative && window.TamiNative.scanMusic)) { toast('Localização automática disponível no app Android.'); return; }
   if (!(await ensureDB())) { toast('Armazenamento indisponível.'); return; }
   toast('Lendo músicas do aparelho…');
-  export let list;
+  let list;
   try { list = JSON.parse(window.TamiNative.scanMusic()) || []; } catch (e) { list = []; }
   if (!list.length) { toast('Nenhuma música encontrada — se o app pediu permissão, permita e toque de novo.'); return; }
-  export const existing = new Set(state.songs.map((s) => s.url).filter(Boolean));
-  export let added = 0;
+  const existing = new Set(state.songs.map((s) => s.url).filter(Boolean));
+  let added = 0;
   for (const m of list) {
     if (existing.has(m.u)) continue;
     existing.add(m.u);
@@ -185,19 +185,19 @@ export async function scanDeviceMusic() {
   if (added) buildAlbums();
   toast(added ? `Localizadas ${added} músicas no aparelho.` : 'Músicas do aparelho já estão todas aqui.');
 }
-export function shareApp() {
+function shareApp() {
   if (!(window.TamiNative && window.TamiNative.shareApk)) { toast('Disponível no app instalado (Android).'); return; }
   try {
     if (window.TamiNative.shareApk() !== 'ok') toast('Não foi possível compartilhar o APK.');
   } catch (e) { toast('Não foi possível compartilhar o APK.'); }
 }
-export function createFab() {
-  export const fab = document.createElement('button');
+function createFab() {
+  const fab = document.createElement('button');
   fab.id = 'fab';
   fab.style.cssText = `position:fixed;z-index:10;right:18px;bottom:132px;width:58px;height:58px;border-radius:50%;border:none;background-color:var(--primary-dark);background-image:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.28));color:#fff;font-size:28px;box-shadow:0 8px 24px rgba(124,77,255,.4);cursor:pointer;`;
   fab.textContent = '＋';
   fab.onclick = () => {
-    export const list = $('modal');
+    const list = $('modal');
     list.innerHTML = `<h3>Importar mídia</h3>
       <div class="mrow" onclick="importPrompt()"><span class="art grad-e">♪</span><div class="mid"><div class="it-title">Músicas</div><div class="it-sub">Selecionar arquivos de áudio</div></div></div>
       <div class="mrow" onclick="scanDeviceMusic()"><span class="art grad-d">📂</span><div class="mid"><div class="it-title">Músicas do aparelho</div><div class="it-sub">Ler tudo automaticamente (Android)</div></div></div>

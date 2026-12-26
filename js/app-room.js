@@ -1,15 +1,15 @@
 // ---------- Salas (watch party na LAN) ----------
-export function roomEl() { return state.current && state.current.type === 'video' ? video : audio; }
-export async function roomCmd(payload) {
+function roomEl() { return state.current && state.current.type === 'video' ? video : audio; }
+async function roomCmd(payload) {
   try {
-    export const r = await fetch(getRemote() + '/api/room/' + state.room.code + '/cmd', {
+    const r = await fetch(getRemote() + '/api/room/' + state.room.code + '/cmd', {
       method: 'POST', headers: remoteHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ key: state.room.key, evt: payload })
     });
     return r.ok;
   } catch (e) { toast(L('roomNoConn')); return false; }
 }
-export function roomReset(closed) {
+function roomReset(closed) {
   roomStopStream();
   ytStop();
   state.room = { role: 'off', code: '', key: '', nick: '', media: null, playing: false, positionMs: 0, members: [], messages: [], sse: null, timer: 0, poll: 0, retry: 0 };
@@ -18,20 +18,20 @@ export function roomReset(closed) {
 }
 // Desliga so o SSE. Os timers (host tick e poll) tem vida propria: se o
 // roomSub limpasse tudo, uma queda de Wi-Fi parava a transmissao da sala.
-export function roomStopSse() {
+function roomStopSse() {
   if (state.room.sse) { try { state.room.sse.close(); } catch (e) {} state.room.sse = null; }
   if (state.room.retry) { clearTimeout(state.room.retry); state.room.retry = 0; }
 }
-export function roomStopStream() {
+function roomStopStream() {
   roomStopSse();
   if (state.room.timer) { clearInterval(state.room.timer); state.room.timer = 0; }
   if (state.room.poll) { clearInterval(state.room.poll); state.room.poll = 0; }
   state.room._sentPlaying = undefined; state.room._sentPos = 0;
 }
-export function roomSub() {
+function roomSub() {
   roomStopSse();
   try {
-    export const es = new EventSource(getRemote() + '/api/room/' + state.room.code + '/events' + remoteQuery());
+    const es = new EventSource(getRemote() + '/api/room/' + state.room.code + '/events' + remoteQuery());
     es.onmessage = (ev) => { try { roomGuestBackend(JSON.parse(ev.data)); } catch (e) {} };
     es.onerror = () => {
       try { es.close(); } catch (e) {}
@@ -43,26 +43,26 @@ export function roomSub() {
     state.room.sse = es;
   } catch (e) {}
 }
-export async function roomPoll() {
-  export const r = state.room;
+async function roomPoll() {
+  const r = state.room;
   if (r.role === 'off' || !r.code) return;
   try {
-    export const res = await fetch(getRemote() + '/api/room/' + r.code, { cache: 'no-store', headers: remoteHeaders() });
+    const res = await fetch(getRemote() + '/api/room/' + r.code, { cache: 'no-store', headers: remoteHeaders() });
     if (!res.ok) { if (res.status === 404) roomReset(true); return; }
-    export const snap = await res.json();
+    const snap = await res.json();
     r.members = snap.members || [];
     if (Array.isArray(snap.messages)) {
-      export const has = new Set(snap.messages.map((m) => m.nick + '|' + m.text));
-      export const extra = (r.messages || []).filter((m) => !has.has(m.nick + '|' + m.text));
+      const has = new Set(snap.messages.map((m) => m.nick + '|' + m.text));
+      const extra = (r.messages || []).filter((m) => !has.has(m.nick + '|' + m.text));
       r.messages = extra.concat(snap.messages).slice(-150);
     }
     if (snap.media) r.media = snap.media;
     r.playing = !!snap.playing;
     r.positionMs = Number(snap.positionMs) || 0;
     if (r.role === 'guest' && r.media && (r.media.url || r.media.videoId)) {
-      export const cur = state.current;
-      export const yout = isYtMedia(r.media);
-      export const needLoad = !cur || (yout ? cur.videoId !== (r.media.videoId || ytParseId(r.media.url)) || cur.url !== r.media.url : cur.url !== r.media.url);
+      const cur = state.current;
+      const yout = isYtMedia(r.media);
+      const needLoad = !cur || (yout ? cur.videoId !== (r.media.videoId || ytParseId(r.media.url)) || cur.url !== r.media.url : cur.url !== r.media.url);
       if (needLoad) {
         loadRoomMedia(r.media, false);
       } else if (yout) {
@@ -71,7 +71,7 @@ export async function roomPoll() {
           applyRoomSync(r.playing, r.positionMs);
         }
       } else {
-        export const el = roomEl();
+        const el = roomEl();
         if (el && el.src && state.current && state.current.url === r.media.url) {
           applyRoomSync(r.playing, r.positionMs);
         }
@@ -80,15 +80,15 @@ export async function roomPoll() {
     roomRender();
   } catch (e) {}
 }
-export function roomGuestBackend(evt) {
+function roomGuestBackend(evt) {
   if (!evt || !evt.cmd) return;
   if (evt.cmd === 'msg') { roomAddMsg(evt); return; }
   if (state.room.role === 'host' || state.room.role === 'off') return;
-  export const r = state.room;
+  const r = state.room;
   if (evt.cmd === 'media') {
-    export const m = evt.media || {};
+    const m = evt.media || {};
     if (!m.url && !m.videoId) return;
-    export const yt = isYtMedia(m);
+    const yt = isYtMedia(m);
     r.media = { url: m.url || (m.videoId ? 'https://www.youtube.com/watch?v=' + m.videoId : ''), title: m.title || 'Mídia', artist: m.artist || '', durationMs: m.durationMs || 0, video: true, youtube: yt, videoId: m.videoId || ytParseId(m.url) };
     r.playing = false;
     r.positionMs = Number(evt.positionMs) || 0;
@@ -110,15 +110,15 @@ export function roomGuestBackend(evt) {
   }
   if (evt.cmd === 'close' || evt.cmd === 'roomClosed') roomReset(true);
 }
-export function applyRoomSync(playing, pos) {
-  export const r = state.room;
+function applyRoomSync(playing, pos) {
+  const r = state.room;
   if (isYtMedia(r.media)) {
-    export const p = ytPlayer;
+    const p = ytPlayer;
     if (!p || !p.getPlayerState || !p.getCurrentTime) { r.playing = !!playing; r.positionMs = pos; return; }
-    export const t = pos / 1000;
+    const t = pos / 1000;
     try {
-      export const cur = p.getCurrentTime() || 0;
-      export const drift = Math.abs(cur - t);
+      const cur = p.getCurrentTime() || 0;
+      const drift = Math.abs(cur - t);
       if (playing) {
         if (p.getPlayerState() !== 1) {
           p.seekTo(t, true);
@@ -135,14 +135,14 @@ export function applyRoomSync(playing, pos) {
     r.positionMs = pos;
     return;
   }
-  export const el = roomEl();
+  const el = roomEl();
   if (!el || !el.src) return;
-  export const t = pos / 1000;
-  export const drift = Math.abs((el.currentTime || 0) - t);
+  const t = pos / 1000;
+  const drift = Math.abs((el.currentTime || 0) - t);
   if (playing) {
     if (el.paused) {
       try { el.currentTime = t; } catch (e) {}
-      export const p = el.play();
+      const p = el.play();
       if (p && p.catch) p.catch(() => {});
     } else if (drift > 1.5) {
       try { el.currentTime = t; } catch (e) {}
@@ -154,10 +154,10 @@ export function applyRoomSync(playing, pos) {
   r.playing = !!playing;
   r.positionMs = pos;
 }
-export function loadRoomMedia(m, autoplay) {
+function loadRoomMedia(m, autoplay) {
   audio.pause(); video.pause();
   releaseVideoUrl();
-  export const it = {
+  const it = {
     id: 'room-' + Math.random().toString(36).slice(2, 10),
     title: m.title || 'Mídia', artist: m.artist || '', album: '',
     durationMs: m.durationMs || 0, type: 'video',
@@ -168,25 +168,25 @@ export function loadRoomMedia(m, autoplay) {
   openPlayer();
   renderPlayer();
   if (it.youtube && it.videoId) {
-    export const t = (Number(m.positionMs) || 0) / 1000;
+    const t = (Number(m.positionMs) || 0) / 1000;
     ytMount(it.videoId, t, autoplay);
     return;
   }
-  export const el = it.type === 'video' ? video : audio;
+  const el = it.type === 'video' ? video : audio;
   showEl(it.type === 'video' ? 'video' : 'audio');
-  export const t = (Number(m.positionMs) || 0) / 1000;
+  const t = (Number(m.positionMs) || 0) / 1000;
   el.src = m.url;
   try { el.currentTime = t; } catch (e) {}
   if (autoplay) el.play().catch(() => {}); else el.pause();
 }
-export function roomCreateApply(nick) {
+function roomCreateApply(nick) {
   (async () => {
     try {
-      export const res = await fetch(getRemote() + '/api/room', {
+      const res = await fetch(getRemote() + '/api/room', {
         method: 'POST', headers: remoteHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ nick })
       });
       if (!res.ok) { toast(L('roomNoConn')); return; }
-      export const d = await res.json();
+      const d = await res.json();
       state.room = { role: 'host', code: d.code, key: d.key, nick, media: null, playing: false, positionMs: 0, members: [{ nick }], messages: [], sse: null, timer: 0, poll: 0, retry: 0 };
       roomSub();
       state.room.poll = setInterval(roomPoll, 2500);
@@ -197,14 +197,14 @@ export function roomCreateApply(nick) {
     } catch (e) { toast(L('roomNoConn')); }
   })();
 }
-export function roomJoinApply(code, nick) {
+function roomJoinApply(code, nick) {
   (async () => {
     try {
-      export const res = await fetch(getRemote() + '/api/room/' + encodeURIComponent(code) + '/join', {
+      const res = await fetch(getRemote() + '/api/room/' + encodeURIComponent(code) + '/join', {
         method: 'POST', headers: remoteHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ nick })
       });
       if (!res.ok) { toast(L('roomNotFind')); return; }
-      export const snap = await res.json();
+      const snap = await res.json();
       state.room = { role: 'guest', code, key: '', nick, media: snap.media || null, playing: snap.playing, positionMs: snap.positionMs || 0, members: snap.members || [], messages: snap.messages || [], sse: null, timer: 0, poll: 0, retry: 0 };
       if (snap.media && (snap.media.url || snap.media.videoId)) loadRoomMedia(snap.media, false);
       roomSub();
@@ -214,8 +214,8 @@ export function roomJoinApply(code, nick) {
     } catch (e) { toast(L('roomNoConn')); }
   })();
 }
-export function roomCreate() {
-  export const modal = $('modal');
+function roomCreate() {
+  const modal = $('modal');
   modal.innerHTML = `<h3>＋ ${esc(L('roomCreate'))}</h3>
     <div style="display:grid;gap:8px;padding:6px 0">
       <input id="r-nick" placeholder="${esc(L('roomNickLbl'))}" value="${esc(state.nick || '')}" class="inp">
@@ -226,15 +226,15 @@ export function roomCreate() {
     </div>`;
   $('modal-wrap').classList.add('show');
   $('r-go').onclick = () => {
-    export const nick = ($('r-nick').value || '').trim().slice(0, 32);
+    const nick = ($('r-nick').value || '').trim().slice(0, 32);
     if (!nick) { toast(L('roomNeedNick')); return; }
     closeModal();
     roomCreateApply(nick);
   };
   setTimeout(() => { const n = $('r-nick'); if (n) n.focus(); }, 60);
 }
-export function roomJoin() {
-  export const modal = $('modal');
+function roomJoin() {
+  const modal = $('modal');
   modal.innerHTML = `<h3>🫂 ${esc(L('roomJoin'))}</h3>
     <div style="display:grid;gap:8px;padding:6px 0">
       <input id="r-code" placeholder="${esc(L('roomCodeLbl'))} — ABCD" maxlength="4" style="text-transform:uppercase" class="inp">
@@ -246,8 +246,8 @@ export function roomJoin() {
     </div>`;
   $('modal-wrap').classList.add('show');
   $('r-go').onclick = () => {
-    export const code = ($('r-code').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
-    export const nick = ($('r-nick').value || '').trim().slice(0, 32);
+    const code = ($('r-code').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+    const nick = ($('r-nick').value || '').trim().slice(0, 32);
     if (!code) { toast(L('roomNeedCode')); return; }
     if (!nick) { toast(L('roomNeedNick')); return; }
     closeModal();
@@ -255,8 +255,8 @@ export function roomJoin() {
   };
   setTimeout(() => { const c = $('r-code'); if (c) c.focus(); }, 60);
 }
-export function roomLeave() {
-  export const r = state.room;
+function roomLeave() {
+  const r = state.room;
   if (r.role === 'guest' && r.code) {
     try { fetch(getRemote() + '/api/room/' + r.code + '/leave', { method: 'POST', headers: remoteHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ nick: r.nick }) }).catch(() => {}); } catch (e) {}
   } else if (r.role === 'host' && r.code) {
@@ -265,10 +265,10 @@ export function roomLeave() {
   roomReset(false);
   toast(L('roomAutoLeave'));
 }
-export function roomCopyCode() {
-  export const pub = state.phone.server && (state.phone.server.publicUrl || state.phone.server.url);
-  export const invite = roomInviteText();
-  export const share = () => copyToClipboard(invite).then((ok) => toast(ok ? L('roomCopied') : invite));
+function roomCopyCode() {
+  const pub = state.phone.server && (state.phone.server.publicUrl || state.phone.server.url);
+  const invite = roomInviteText();
+  const share = () => copyToClipboard(invite).then((ok) => toast(ok ? L('roomCopied') : invite));
   try {
     if (navigator.share && invite !== state.room.code) {
       navigator.share({ title: 'Sala TAMI ' + state.room.code, text: invite, url: pub || '' }).catch(share);
@@ -277,10 +277,10 @@ export function roomCopyCode() {
     }
   } catch (e) { share(); }
 }
-export async function roomSendMedia(item) {
+async function roomSendMedia(item) {
   if (state.room.role !== 'host') return;
-  export const yt = !!(item.videoId || isYtMedia(item));
-  export const media = {
+  const yt = !!(item.videoId || isYtMedia(item));
+  const media = {
     url: item.url || (item.videoId ? 'https://www.youtube.com/watch?v=' + item.videoId : ''),
     title: item.title || item.name || 'Mídia',
     artist: item.artist || '', durationMs: item.durationMs || 0,
@@ -288,24 +288,24 @@ export async function roomSendMedia(item) {
     youtube: yt,
     videoId: item.videoId || ytParseId(item.url || '')
   };
-  export const ok = await roomCmd({ cmd: 'media', media, positionMs: 0 });
+  const ok = await roomCmd({ cmd: 'media', media, positionMs: 0 });
   if (!ok) return;
   state.room.media = media;
   state.room.playing = false;
   state.room.positionMs = 0;
   loadRoomMedia(media, false);
-  export const el = roomEl();
+  const el = roomEl();
   if (el && el.src) { try { el.pause(); } catch (e) {} }
   closeModal();
   if (state.tab !== 'room') selectTab('room');
   roomRender();
 }
-export function roomPickMedia() {
+function roomPickMedia() {
   if (state.room.role !== 'host') return;
-  export const songs = state.phone.songs || [];
-  export const vids = state.phone.videos || [];
-  export const modal = $('modal');
-  export let html = `<h3>🎬 ${esc(L('roomPickTitle'))}</h3><div class="list" style="max-height:52vh;overflow-y:auto;padding:0">`;
+  const songs = state.phone.songs || [];
+  const vids = state.phone.videos || [];
+  const modal = $('modal');
+  let html = `<h3>🎬 ${esc(L('roomPickTitle'))}</h3><div class="list" style="max-height:52vh;overflow-y:auto;padding:0">`;
   if (!songs.length && !vids.length) {
     html += `<div class="empty" style="padding:14px 8px">${esc(L('roomServerEmpty'))}</div>`;
   }
@@ -341,48 +341,48 @@ export function roomPickMedia() {
   $('modal-wrap').classList.add('show');
   modal.querySelectorAll('[data-pvm]').forEach((row) => {
     row.onclick = () => {
-      export const t = row.dataset.pvm;
-      export const i = +t.slice(1);
-      export const item = t[0] === 'v' ? vids[i] : songs[i];
+      const t = row.dataset.pvm;
+      const i = +t.slice(1);
+      const item = t[0] === 'v' ? vids[i] : songs[i];
       if (item && item.url) roomSendMedia(item);
     };
   });
   $('r-urlbtn').onclick = () => { const b = $('r-urlbox'); b.style.display = 'grid'; };
   $('r-ytbtn').onclick = () => { const b = $('r-ytbox'); b.style.display = 'grid'; };
   $('r-ytgo').onclick = () => {
-    export const v = ($('r-yturl').value || '').trim();
-    export const id = ytParseId(v);
+    const v = ($('r-yturl').value || '').trim();
+    const id = ytParseId(v);
     if (!id) { toast(L('ytBad')); return; }
-    export const title = ($('r-yttitle').value || '').trim();
+    const title = ($('r-yttitle').value || '').trim();
     closeModal();
     roomSendMedia({ videoId: id, url: 'https://www.youtube.com/watch?v=' + id, title: title || '', video: true });
   };
   $('r-urlgo').onclick = () => {
-    export const url = ($('r-urlin').value || '').trim();
+    const url = ($('r-urlin').value || '').trim();
     if (!url) { toast(L('roomNeedCode')); return; }
-    export const title = ($('r-title').value || '').trim();
-    export const video = /\.(mp4|mkv|webm|m4v|mov|avi)(\?|#|$)/i.test(url);
+    const title = ($('r-title').value || '').trim();
+    const video = /\.(mp4|mkv|webm|m4v|mov|avi)(\?|#|$)/i.test(url);
     closeModal();
     roomSendMedia({ url, title: title || url.split('/').pop() || 'Mídia', video });
   };
 }
-export function roomHostTick() {
-  export const r = state.room;
+function roomHostTick() {
+  const r = state.room;
   if (r.role !== 'host' || !r.media) return;
-  export let playing, pos;
+  let playing, pos;
   if (isYtMedia(r.media)) {
-    export const p = ytPlayer;
+    const p = ytPlayer;
     if (!p || !p.getPlayerState || !p.getCurrentTime) return;
     try { playing = p.getPlayerState() === 1; pos = Math.round((p.getCurrentTime() || 0) * 1000); } catch (e) { return; }
     try { const d = p.getDuration && p.getDuration(); if (d && !r.media.durationMs) r.media.durationMs = Math.round(d * 1000); } catch (e) {}
   } else {
-    export const el = roomEl();
+    const el = roomEl();
     if (!el || !el.src) return;
     playing = !el.paused && !el.ended && !!el.src;
     pos = Math.round((el.currentTime || 0) * 1000);
   }
   r.playing = playing; r.positionMs = pos;
-  export const bar = $('room-bar');
+  const bar = $('room-bar');
   if (bar && r.media.durationMs) bar.style.width = Math.min(100, (pos / r.media.durationMs) * 100) + '%';
   if (playing !== r._sentPlaying || Math.abs(pos - (r._sentPos || 0)) > 800) {
     r._sentPlaying = playing;
@@ -394,15 +394,15 @@ export function roomHostTick() {
     roomRender();
   }
 }
-export async function roomToggle() {
-  export const r = state.room;
+async function roomToggle() {
+  const r = state.room;
   if (!r.media) { toast(L('roomPickMediaFirst')); return; }
   if (isYtMedia(r.media)) {
-    export const p = ytPlayer;
+    const p = ytPlayer;
     if (!p || !p.getPlayerState || !p.getCurrentTime) { toast(L('roomPickMediaFirst')); return; }
-    export let playing;
+    let playing;
     try {
-      export const playingNow = p.getPlayerState() === 1;
+      const playingNow = p.getPlayerState() === 1;
       if (playingNow) p.pauseVideo(); else p.playVideo();
       playing = !playingNow;
       r.playing = playing;
@@ -412,7 +412,7 @@ export async function roomToggle() {
     roomRender();
     return;
   }
-  export const el = roomEl();
+  const el = roomEl();
   if (!el || !el.src) { toast(L('roomPickMediaFirst')); return; }
   if (el.paused || el.ended) safePlay(el); else el.pause();
   state.room.playing = !el.paused && !el.ended && !!el.src;
@@ -420,51 +420,51 @@ export async function roomToggle() {
   await roomCmd({ cmd: 'sync', playing: state.room.playing, positionMs: state.room.positionMs });
   roomRender();
 }
-export function roomGuestTap() {
-  export const r = state.room;
+function roomGuestTap() {
+  const r = state.room;
   if (isYtMedia(r.media)) {
-    export const p = ytPlayer;
+    const p = ytPlayer;
     if (!p || !p.getPlayerState || !p.getCurrentTime) return;
-    export const playingNow = p.getPlayerState() === 1;
+    const playingNow = p.getPlayerState() === 1;
     try { if (playingNow) p.pauseVideo(); else p.playVideo(); } catch (e) {}
     roomRender();
     return;
   }
-  export const el = roomEl();
+  const el = roomEl();
   if (!el || !el.src) return;
   if (el.paused) safePlay(el); else el.pause();
   roomRender();
 }
-export function roomAddMsg(m) {
+function roomAddMsg(m) {
   if (!m || !m.text) return;
-  export const r = state.room;
+  const r = state.room;
   if (r.role === 'off') return;
-  export const dup = (r.messages || []).some((x) => x.nick === m.nick && x.text === m.text);
+  const dup = (r.messages || []).some((x) => x.nick === m.nick && x.text === m.text);
   if (!dup) r.messages = (r.messages || []).concat([{ t: m.t, nick: m.nick, text: m.text }]).slice(-150);
   renderChat();
 }
-export function roomClock(t) {
+function roomClock(t) {
   if (!t) return '';
-  export const d = new Date(t);
+  const d = new Date(t);
   return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
 }
-export function renderChat() {
-  export const bx = $('rt-msgs');
+function renderChat() {
+  const bx = $('rt-msgs');
   if (!bx) return;
-  export const near = bx.scrollHeight - bx.scrollTop - bx.clientHeight < 40;
+  const near = bx.scrollHeight - bx.scrollTop - bx.clientHeight < 40;
   bx.innerHTML = (state.room.messages || []).map((m) => `<div class="rt-msg"><b>${esc(m.nick || '?')}</b> ${esc(m.text)}<span class="rt-time">${roomClock(m.t)}</span></div>`).join('') || '';
   if (near) bx.scrollTop = bx.scrollHeight;
 }
-export async function roomSendMsg() {
-  export const r = state.room;
+async function roomSendMsg() {
+  const r = state.room;
   if (!r.code || r.role === 'off') { toast(L('roomNeedRoom')); return; }
-  export const inp = $('rt-input');
+  const inp = $('rt-input');
   if (!inp) return;
-  export const text = (inp.value || '').trim().slice(0, 500);
+  const text = (inp.value || '').trim().slice(0, 500);
   if (!text) { toast(L('roomNeedMsg')); return; }
   inp.value = '';
   roomAddMsg({ t: Date.now(), nick: r.nick || '?', text, local: true });
-  export let res;
+  let res;
   try {
     res = await fetch(getRemote() + '/api/room/' + encodeURIComponent(r.code) + '/msg', {
       method: 'POST', headers: remoteHeaders({ 'Content-Type': 'application/json' }),
@@ -477,24 +477,24 @@ export async function roomSendMsg() {
     toast(L('roomNoConn'));
     return;
   }
-  export const echo = await res.json().catch(() => null);
+  const echo = await res.json().catch(() => null);
   if (echo && echo.msg && echo.msg.t) {
-    export const dup = (r.messages || []).some((x) => x.nick === echo.msg.nick && x.text === echo.msg.text);
+    const dup = (r.messages || []).some((x) => x.nick === echo.msg.nick && x.text === echo.msg.text);
     if (dup) r.messages = (r.messages || []).map((x) => (x.nick === echo.msg.nick && x.text === echo.msg.text ? { t: echo.msg.t, nick: x.nick, text: x.text } : x));
     renderChat();
   }
 }
-export function roomRender() {
-  export const cv = $('room-view');
+function roomRender() {
+  const cv = $('room-view');
   if (!cv) return;
-  export const r = state.room;
+  const r = state.room;
   // O roomRender roda ~1x/s. Recriar o input de chat a cada passada fechava o
   // teclado no meio da digitacao; agora o input so e reconstruido quando a
   // estrutura muda de verdade.
-  export const prevInput = $('rt-input');
-  export const prevVal = prevInput ? prevInput.value : '';
-  export const keepFocus = document.activeElement && document.activeElement.id === 'rt-input';
-  export let html = '';
+  const prevInput = $('rt-input');
+  const prevVal = prevInput ? prevInput.value : '';
+  const keepFocus = document.activeElement && document.activeElement.id === 'rt-input';
+  let html = '';
   if (r.role === 'off') {
     html = `<div class="section">🫂 ${esc(L('roomTab'))}</div>
       <div class="empty" style="padding:18px 8px"><div class="big">🫂</div>${esc(L('roomIntro'))}</div>
@@ -503,23 +503,23 @@ export function roomRender() {
         <button class="btn secondary" style="flex:1" onclick="roomJoin()">${esc(L('roomJoin'))}</button>
       </div>`;
   } else {
-    export const host = r.role === 'host';
-    export const media = r.media;
+    const host = r.role === 'host';
+    const media = r.media;
     html = `<div class="section" style="display:flex;align-items:center;justify-content:space-between">🫂 ${esc(L('roomMembers'))}${host ? ' · <b>' + esc(r.code) + '</b>' : ''}
         <span class="elink" style="font-size:12px" onclick="${host ? 'roomCopyCode()' : 'roomLeave()'}">${esc(host ? L('roomCopy') : L('roomLeave'))}</span></div>`;
-    export const members = r.members && r.members.length ? r.members : [{ nick: host ? r.nick : '…' }];
+    const members = r.members && r.members.length ? r.members : [{ nick: host ? r.nick : '…' }];
     html += `<div style="display:flex;flex-wrap:wrap;gap:6px;padding:2px 2px 8px">` +
       members.map((m) => `<span class="member-chip">${esc(m.nick)}</span>`).join('') +
       `</div>`;
     html += `<div class="section">🎬 ${esc(L('roomPalco'))}</div>`;
     if (media) {
-      export const yout = isYtMedia(media);
-      export const playingNow = host
+      const yout = isYtMedia(media);
+      const playingNow = host
         ? (yout
           ? (() => { const p = ytPlayer; return !!(p && p.getPlayerState && p.getPlayerState() === 1); })()
           : (() => { const el = roomEl(); return !!(el && el.src && !el.paused && state.current && state.current.url === media.url); })())
         : r.playing;
-      export const srcIcon = yout ? '<span style="color:#FF0000;font-weight:800">▶</span>' : (media.video ? '▷' : '♪');
+      const srcIcon = yout ? '<span style="color:#FF0000;font-weight:800">▶</span>' : (media.video ? '▷' : '♪');
       html += `<div class="item">
         <div class="art small grad-c">${srcIcon}</div>
         <div class="mid"><div class="it-title">${esc(media.title)}</div><div class="it-sub">${esc(media.artist || '')}${media.durationMs ? ' · ' + fmtClock(media.durationMs) : ''}${yout ? ' · YouTube' : ''}</div></div>
@@ -555,12 +555,12 @@ export function roomRender() {
   // Preserva o mesmo no do input em vez de recria-lo: recriar o elemento a
   // cada roomRender (~1x/s) fechava o teclado e perdia a composicao IME
   // enquanto o usuario digitava no chat.
-  export const oldInput = $('rt-input');
+  const oldInput = $('rt-input');
   if (oldInput && oldInput.parentElement) oldInput.parentElement.removeChild(oldInput);
   cv.innerHTML = html;
   renderChat();
-  export const ri = $('rt-input');
-  export const row = $('rt-row');
+  const ri = $('rt-input');
+  const row = $('rt-row');
   if (ri && row && oldInput) {
     row.insertBefore(oldInput, row.firstChild);
     ri.value = prevVal;

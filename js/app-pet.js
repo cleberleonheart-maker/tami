@@ -1,17 +1,17 @@
 // ---------- Tela TAMI ----------
-export function renderVirgin() {
-  export const list = $('virgin-list');
+function renderVirgin() {
+  const list = $('virgin-list');
   if (!list) return;
-  export const hasSongs = state.songs.length > 0;
-  export const now = state.current;
-  export const elNow = now && (now.type === 'video' ? video : audio);
-  export const paused = !elNow || !elNow.src || elNow.paused;
-  export const p = persona();
-  export const other = PERSONAS[p.key === 'tami' ? 'victor' : 'tami'];
-  export const status = state.djMode
+  const hasSongs = state.songs.length > 0;
+  const now = state.current;
+  const elNow = now && (now.type === 'video' ? video : audio);
+  const paused = !elNow || !elNow.src || elNow.paused;
+  const p = persona();
+  const other = PERSONAS[p.key === 'tami' ? 'victor' : 'tami'];
+  const status = state.djMode
     ? L('stPlaying')
     : (hasSongs ? (p.male ? L('stReadyM') : L('stReady')) : L('stNoSongs'));
-  export let html = `<div class="v-hero">
+  let html = `<div class="v-hero">
       <div class="v-avatar ${p.key === 'victor' ? 'victor' : ''}" id="tami-avatar" onclick="tamiSpeakMood()" title="Falar com ${p.name}">
         <span class="${p.hair.cls}">${p.hair.emoji}</span>
         <div class="face">
@@ -71,23 +71,23 @@ export function renderVirgin() {
 }
 
 // ---------- Avatar da TAMI ----------
-export function tamiSpeakMood() {
-  export const moods = langArr(persona().moods);
-  export const p = moods[Math.floor(Math.random() * moods.length)];
+function tamiSpeakMood() {
+  const moods = langArr(persona().moods);
+  const p = moods[Math.floor(Math.random() * moods.length)];
   djSpeak(p); toast(p);
 }
-export function updateAvatarMood() {
-  export const av = $('tami-avatar');
+function updateAvatarMood() {
+  const av = $('tami-avatar');
   if (!av) return;
-  export const now = state.current;
-  export const el = now && (now.type === 'video' ? video : audio);
-  export const playing = !!(now && el && el.src && !el.paused);
+  const now = state.current;
+  const el = now && (now.type === 'video' ? video : audio);
+  const playing = !!(now && el && el.src && !el.paused);
   av.classList.toggle('playing', playing);
   av.classList.toggle('sleep', !!state.sleep && !playing);
 }
 
 // ---------- Modal ----------
-export function closeModal() {
+function closeModal() {
   $('modal-wrap').classList.remove('show');
   lyr.open = false;
   clearInterval(lyr.timer);
@@ -99,8 +99,8 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---------- Perfil ----------
-export function showProfile() {
-  export const list = $('modal');
+function showProfile() {
+  const list = $('modal');
   list.innerHTML = `<h3>Perfil</h3>
     <div class="mrow">Nickname: <input type="text" id="nick-in" value="${esc(state.nick)}" style="width:auto"></div>
     <div class="mrow" onclick="openThemes()"><span class="art grad-c">◐</span><div class="mid"><div class="it-title">Tema</div><div class="it-sub">Modo e cores</div></div><span id="theme-ic" style="color:var(--primary);font-size:18px">${state.theme === 'light' ? '🌙' : '☀️'}</span></div>
@@ -108,57 +108,57 @@ export function showProfile() {
     <div id="modal-actions"><button class="btn secondary" onclick="closeModal()">Fechar</button><button class="btn" onclick="saveNick()">Salvar</button></div>`;
   $('modal-wrap').classList.add('show');
   loadApkInfo().then(() => {
-    export const v = $('apk-ver'); if (!v) return;
-    export const inst = installedVersion();
+    const v = $('apk-ver'); if (!v) return;
+    const inst = installedVersion();
     if (updateAvailable()) v.textContent = 'Atualização disponível: ' + APK_INFO.ver + ' · tocar para instalar';
     else if (APK_INFO.url) v.textContent = 'Android · versão ' + (inst || APK_INFO.ver) + ' · tocar para baixar';
   });
 }
-export let APK_INFO = { build: '', ver: '', url: '' };
-export function installedVersion() {
+let APK_INFO = { build: '', ver: '', url: '' };
+function installedVersion() {
   try { if (window.TamiNative && TamiNative.appVersion) return String(TamiNative.appVersion()); } catch (e) {}
   return '';
 }
-export function versionNewer(a, b) {
-  export const pa = String(a || '').split(/[.\-+]/).map((n) => parseInt(n, 10) || 0);
-  export const pb = String(b || '').split(/[.\-+]/).map((n) => parseInt(n, 10) || 0);
+function versionNewer(a, b) {
+  const pa = String(a || '').split(/[.\-+]/).map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || '').split(/[.\-+]/).map((n) => parseInt(n, 10) || 0);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    export const x = pa[i] || 0, y = pb[i] || 0;
+    const x = pa[i] || 0, y = pb[i] || 0;
     if (x !== y) return x > y;
   }
   return false;
 }
-export async function loadApkInfo() {
-  export const parse = (t) => {
-    export const p = String(t).trim().split('|');
+async function loadApkInfo() {
+  const parse = (t) => {
+    const p = String(t).trim().split('|');
     return p.length >= 3 ? { build: p[0], ver: p[1], url: p[2] } : null;
   };
   try {
-    export const t = await (await fetch(VERSION_URL, { cache: 'no-store' })).text();
-    export const remote = parse(t);
+    const t = await (await fetch(VERSION_URL, { cache: 'no-store' })).text();
+    const remote = parse(t);
     if (remote) { APK_INFO = remote; return APK_INFO; }
   } catch (e) {}
   try {
-    export const t = await (await fetch('./version')).text();
-    export const local = parse(t);
+    const t = await (await fetch('./version')).text();
+    const local = parse(t);
     if (local) APK_INFO = local;
   } catch (e) { APK_INFO.url = ''; }
   return APK_INFO;
 }
-export function updateAvailable() {
-  export const inst = installedVersion();
+function updateAvailable() {
+  const inst = installedVersion();
   return !!(inst && APK_INFO && APK_INFO.ver && versionNewer(APK_INFO.ver, inst));
 }
-export function downloadApk() {
+function downloadApk() {
   if (!APK_INFO.url) { toast('URL do APK indisponível.'); return; }
   if (window.TamiNative && TamiNative.installUpdate) { TamiNative.installUpdate(APK_INFO.url); return; }
   window.location.href = APK_INFO.url;
 }
-export function dismissUpdate() {
+function dismissUpdate() {
   try { localStorage.setItem('tami-update-seen', APK_INFO.ver); } catch (e) {}
   closeModal();
 }
-export const CHANGELOG = {
+const CHANGELOG = {
   '1.59': {
     pt: ['Melhorias no Pet: a navegação agora fica em uma barra rolável no celular, e as fases jovem, adulta e lenda mantêm seus tamanhos durante a animação', 'Correção: o preço de 12 moedas do remédio aparece mesmo quando o pet está saudável ou ainda está em tempo de espera', 'O app agora avisa quando uma missão do dia é concluída ao usar um item ou vencer o desafio musical', 'Correção: saves adulterados não quebram mais o Pet, e a sequência de cuidados agora conta apenas cuidados reais'],
     en: ['Pet improvements: navigation now stays in a scrollable bar on phones, and the teen, adult and legend stages keep their sizes during the animation', 'Fix: the medicine price of 12 coins is now shown even when the pet is healthy or still on cooldown', 'The app now reports when a daily mission is completed by using an item or winning the music challenge', 'Fix: tampered saves no longer break the Pet, and the care streak now counts only actual care actions'],
@@ -295,48 +295,48 @@ export const CHANGELOG = {
     es: ['El servidor del PC ahora sirve también vídeos: la pestaña "Celular" lista los vídeos de la carpeta y un toque los guarda o los reproduce al instante', 'Nueva pestaña "Sala" (watch party en la LAN): crea una sala y comparte el código, o entra con el código de quien la creó', 'En el escenario de la sala eliges el vídeo/canción del servidor (o pegas un enlace) y todos lo ven en sincronía — reproducir, pausar y avanzar se reflejan al momento', 'La sala muestra quiénes están (lista de participantes) y se cierra sola si todos se van', 'La sala ahora tiene bate-papo (chat) en vivo para combinar el siguiente vídeo mientras todos siguen el escenario', 'El servidor expone un link público para salas: con un túnel (Cloudflare Tunnel/ngrok/bore) los amigos de lejos entran con el código', 'La pestaña Celular se volvió un centro del servidor: muestra el estado de la conexión, la dirección en uso, el enlace público para invitar amigos (copiar/compartir) y el acceso a Salas', 'En el escenario también puedes elegir vídeos de YouTube pegando el enlace o el ID: todos ven en su propia cuenta de YouTube, en sincronía con el resto de la sala']
   },
 };
-export function changelogList(ver) {
-  export let c = CHANGELOG[String(ver)];
+function changelogList(ver) {
+  let c = CHANGELOG[String(ver)];
   if (!c) {
-    export let best = '';
+    let best = '';
     for (const k in CHANGELOG) {
       if (Object.prototype.hasOwnProperty.call(CHANGELOG, k) && versionNewer(k, best)) best = k;
     }
     c = CHANGELOG[best];
   }
   if (!c) return [];
-  export const arr = c[state.lang] || c.pt;
+  const arr = c[state.lang] || c.pt;
   return Array.isArray(arr) ? arr : [];
 }
-export function changelogHtml(ver) {
-  export const list = changelogList(ver);
+function changelogHtml(ver) {
+  const list = changelogList(ver);
   if (!list.length) return '';
   return `<div class="section">✨ Novidades</div>` +
     list.map((x) => `<div class="mrow" style="gap:10px;align-items:flex-start;padding:6px 0"><span style="color:var(--primary)">▶</span><div style="flex:1">${esc(x)}</div></div>`).join('');
 }
-export function openWhatsNew(ver) {
-  export const list = changelogList(ver);
+function openWhatsNew(ver) {
+  const list = changelogList(ver);
   $('modal').innerHTML = `<h3>✨ Novidades da TAMI ${esc(ver)}</h3>
     <div class="section">${list.length ? list.map((x) => `<div class="mrow" style="gap:10px;align-items:flex-start;padding:8px 0"><span style="color:var(--primary)">▶</span><div style="flex:1">${esc(x)}</div></div>`).join('') : 'Sem detalhes para esta versão.'}</div>
     <div id="modal-actions"><button class="btn" onclick="closeModal()">OK</button></div>`;
   $('modal-wrap').classList.add('show');
 }
-export async function maybeShowWhatsNew() {
+async function maybeShowWhatsNew() {
   try {
     if (updateAvailable()) return;
-    export const inst = installedVersion();
+    const inst = installedVersion();
     if (!inst) return;
-    export let seen = '';
+    let seen = '';
     try { seen = (await getKV('lastSeenVer')) || ''; } catch (e) {}
     if (!versionNewer(inst, seen)) return;
     try { await putKV('lastSeenVer', inst); } catch (e) {}
     if (changelogList(inst).length) openWhatsNew(inst);
   } catch (e) {}
 }
-export function showUpdateDialog() {
+function showUpdateDialog() {
   if (!APK_INFO || !APK_INFO.ver || !APK_INFO.url || !updateAvailable()) return;
   try { if (localStorage.getItem('tami-update-seen') === APK_INFO.ver) return; } catch (e) {}
-  export const inst = installedVersion();
+  const inst = installedVersion();
   $('modal').innerHTML = `<h3>🚀 Atualização disponível</h3>
     <div class="section">Saiu a TAMI <b>${esc(APK_INFO.ver)}</b> e a sua é a ${esc(inst || '?')}. Quer baixar e instalar agora?</div>
     ${changelogHtml(APK_INFO.ver)}
@@ -346,25 +346,25 @@ export function showUpdateDialog() {
     </div>`;
   $('modal-wrap').classList.add('show');
 }
-export const ACCENTS = ['cyan', 'roxo', 'rosa', 'azul', 'verde', 'laranja'];
-export const ACCENT_COLORS = { cyan: '#00E5FF', roxo: '#B388FF', rosa: '#FF6EC7', azul: '#54A0FF', verde: '#5CD859', laranja: '#FF9F43' };
-export function applyTheme() {
+const ACCENTS = ['cyan', 'roxo', 'rosa', 'azul', 'verde', 'laranja'];
+const ACCENT_COLORS = { cyan: '#00E5FF', roxo: '#B388FF', rosa: '#FF6EC7', azul: '#54A0FF', verde: '#5CD859', laranja: '#FF9F43' };
+function applyTheme() {
   document.documentElement.classList.toggle('light', (state.theme || 'dark') === 'light');
   document.documentElement.setAttribute('data-accent', ACCENTS.includes(state.accent) ? state.accent : 'cyan');
-  export const mt = document.querySelector('meta[name="theme-color"]');
+  const mt = document.querySelector('meta[name="theme-color"]');
   if (mt) mt.content = ACCENT_COLORS[state.accent] || '#B388FF';
 }
-export function toggleTheme() {
+function toggleTheme() {
   state.theme = state.theme === 'light' ? 'dark' : 'light';
   applyTheme();
   putKV('theme', state.theme);
-  export const i = $('theme-ic'); if (i) i.textContent = state.theme === 'light' ? '🌙' : '☀️';
-  export const m = $('themes-modal-sub');
+  const i = $('theme-ic'); if (i) i.textContent = state.theme === 'light' ? '🌙' : '☀️';
+  const m = $('themes-modal-sub');
   if (m) m.textContent = L(state.theme === 'light' ? 'themeLight' : 'themeDark');
 }
-export function openThemes() {
-  export const list = $('modal');
-  export const clamp = (name, color) => `<span style="display:inline-block;width:20px;height:20px;border-radius:50%;background:${color};box-shadow:0 0 8px ${color}aa;border:2px solid ${state.accent === name ? '#fff' : 'transparent'}"></span>`;
+function openThemes() {
+  const list = $('modal');
+  const clamp = (name, color) => `<span style="display:inline-block;width:20px;height:20px;border-radius:50%;background:${color};box-shadow:0 0 8px ${color}aa;border:2px solid ${state.accent === name ? '#fff' : 'transparent'}"></span>`;
   list.innerHTML = `<h3>🎨 ${L('themeTitle')}</h3>
     <div class="section">${L('themeDark')} / ${L('themeLight')}</div>
     <div class="mrow" onclick="toggleTheme()"><span class="art ${state.theme === 'light' ? 'grad-b' : 'grad-a'}">${state.theme === 'light' ? '☀️' : '🌙'}</span><div class="mid"><div class="it-title">${state.theme === 'light' ? L('themeLight') : L('themeDark')}</div><div class="it-sub" id="themes-modal-sub">Tocar para alternar</div></div></div>
@@ -375,7 +375,7 @@ export function openThemes() {
     <div id="modal-actions"><button class="btn secondary" onclick="closeModal()">Fechar</button></div>`;
   $('modal-wrap').classList.add('show');
 }
-export function setAccent(code) {
+function setAccent(code) {
   if (!ACCENTS.includes(code)) return;
   state.accent = code;
   applyTheme();
@@ -383,13 +383,13 @@ export function setAccent(code) {
   closeModal();
   openThemes();
 }
-export function cycleSpeed() {
+function cycleSpeed() {
   speedIdx = (speedIdx + 1) % SPEEDS.length;
-  export const s = SPEEDS[speedIdx];
+  const s = SPEEDS[speedIdx];
   audio.playbackRate = s; video.playbackRate = s;
   $('p-speed').textContent = s + 'x';
 }
-export async function saveNick() {
+async function saveNick() {
   state.nick = $('nick-in').value.trim();
   await putKV('nick', state.nick);
   $('profile-avatar').textContent = state.nick ? initials(state.nick) : 'P';
