@@ -922,3 +922,32 @@ function getRemote() {
   return (REMOTE = ''); // sem companion configurado: o usuario define o endereco na aba Celular
 }
 const VERSION_URL = 'https://cleberleonheart-maker.github.io/tami/version';
+
+// ---------- Captura de erros visível no WebView ----------
+(function(){
+  var box = document.getElementById('error-console');
+  if (!box) return;
+  box.style.display = 'block';
+  var btn = document.createElement('button');
+  btn.textContent = 'Recarregar';
+  btn.style.cssText = 'float:right;margin-left:8px;';
+  btn.onclick = function(){ location.reload(); };
+  box.appendChild(btn);
+  var line = document.createElement('div');
+  line.textContent = 'Console de erros ativado';
+  box.appendChild(line);
+  function add(msg){
+    try {
+      var d = document.createElement('div');
+      d.textContent = new Date().toLocaleTimeString() + ' ' + String(msg || 'erro');
+      box.appendChild(d);
+      box.scrollTop = box.scrollHeight;
+    } catch(e){}
+  }
+  window.addEventListener('error', function(e){
+    add((e && e.message) ? String(e.message) + ' @' + (e.lineno||'?') + ' in ' + (e.filename||'?') : String(e || 'erro'));
+  });
+  window.addEventListener('unhandledrejection', function(e){
+    add('promise rejeitada: ' + String((e && e.reason) || e || 'erro'));
+  });
+})();
