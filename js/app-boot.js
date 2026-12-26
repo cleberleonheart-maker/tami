@@ -214,4 +214,26 @@ function createFab() {
   document.body.appendChild(fab);
 }
 window.__companionProbe = probeCompanion();
-init();
+init().catch(function(e){
+  try{
+    var box = document.getElementById('boot-diag');
+    if (!box){
+      box = document.createElement('div');
+      box.id = 'boot-diag';
+      box.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#7a0a0a;color:#fff;padding:10px 14px;font:12px monospace;white-space:pre-wrap;word-break:break-all;max-height:70vh;overflow:auto;border-bottom:3px solid #ff0000;';
+      var btn = document.createElement('button');
+      btn.textContent = 'Recarregar';
+      btn.style.cssText = 'float:right;margin-left:8px;';
+      btn.onclick = function(){ location.reload(); };
+      box.appendChild(btn);
+      (document.body||document.documentElement).appendChild(box);
+    }
+    box.style.display = 'block';
+    var d = document.createElement('div');
+    d.textContent = new Date().toLocaleTimeString() + ' ERRO FATAL no init(): ' + String(e && e.message ? e.message : e);
+    box.appendChild(d);
+    box.scrollTop = box.scrollHeight;
+  } catch (err) {
+    alert('TAMI erro fatal: ' + String(e));
+  }
+});
