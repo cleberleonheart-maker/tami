@@ -305,11 +305,15 @@ function renderUILabels() {
   const s = $('search');
   if (s) s.placeholder = L('searchPh');
   updateTitle();
+  // Banner do evento de fim de ano (26/12 até 1º/1): aparece em todas as
+  // abas e re-renderiza sozinho quando o idioma muda.
+  try { if (window.TamiEvent) TamiEvent.mount(); } catch (e) {}
 }
 function updateTitle() {
   if (state.detail) { $('title').textContent = state.detail.name || ''; return; }
   const key = { pet: 'petTab', virgin: 'TAMI', songs: 'tSongs', albums: 'tAlbums', artists: 'tArtists', playlists: 'tPlaylists', favs: 'tFavs', videos: 'tVideos', amb: 'tAmb', phone: 'tPhone', room: 'roomTab' }[state.tab];
-  $('title').textContent = key === 'TAMI' ? persona().name : L(key);
+  const festive = window.TamiEvent && TamiEvent.isActive() ? ' 🎆' : '';
+  $('title').textContent = (key === 'TAMI' ? persona().name : L(key)) + festive;
 }
 function djAnnounceTrack(s) {
   if (!s) return;

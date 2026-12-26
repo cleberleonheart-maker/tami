@@ -91,7 +91,10 @@ async function init() {
     }
   } catch (e) {}
   document.addEventListener('pointerdown', function djWelcome() {
-    if (state.djVoice) djSpeak(L('welcome'));
+    if (!state.djVoice) return;
+    // Durante o evento de fim de ano a DJ abre com a saudação festiva do dia.
+    const greet = window.TamiEvent && TamiEvent.isActive() ? TamiEvent.greetingText() : '';
+    djSpeak(greet ? greet + ' ' + L('welcome') : L('welcome'));
   }, { once: true, passive: true });
   document.addEventListener('pointerdown', () => { ensureVis(); }, { passive: true });
   let idleLastUse = Date.now(), idleLastNotif = 0;

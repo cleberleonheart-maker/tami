@@ -12,6 +12,7 @@ import {
   performAction,
   getActionAvailability,
   getDailyQuests,
+  getEventQuests,
   claimQuest,
   buyItem,
   useItem,
@@ -78,6 +79,8 @@ const TEXT = {
   claim: ['Resgatar', 'Claim', 'Reclamar'],
   claimed: ['Resgatado', 'Claimed', 'Reclamado'],
   questProgress: ['{current} de {target}', '{current} of {target}', '{current} de {target}'],
+  eventQuestsTitle: ['Missões de fim de ano', 'New Year quests', 'Misiones de fin de año'],
+  eventQuestsSubtitle: ['Recompensas especiais até o dia 1º.', 'Special rewards until January 1st.', 'Recompensas especiales hasta el 1 de enero.'],
   achievementsTitle: ['Conquistas', 'Achievements', 'Logros'],
   achievementsSubtitle: ['Marcos da vida do seu pet.', 'Milestones in your pet’s life.', 'Hitos en la vida de tu mascota.'],
   unlocked: ['Conquistado', 'Unlocked', 'Desbloqueado'],
@@ -538,18 +541,25 @@ export function createPetRuntime(options = {}) {
     </section>`;
   }
 
-  function renderQuests() {
-    const quests = getDailyQuests(pet, now());
-    const rows = quests.map((quest) => {
-      const canClaim = quest.complete && !quest.claimed;
-      return `<article class="pet-quest ${quest.complete ? 'complete' : ''}">
+  function questRowHtml(quest) {
+    const canClaim = quest.complete && !quest.claimed;
+    return `<article class="pet-quest ${quest.complete ? 'complete' : ''}">
         <div class="pet-quest-copy"><h4>${escapeHtml(quest.description[LANG_INDEX[lang()]])}</h4><div class="pet-quest-progress"><div class="pet-meter"><span class="pet-meter-fill tone-${quest.complete ? 'good' : 'low'}" style="width:${Math.min(100, (quest.progress / quest.target) * 100)}%"></span></div><span>${escapeHtml(text('questProgress', { current: quest.progress, target: quest.target }))}</span></div></div>
         <div class="pet-quest-reward"><span>${escapeHtml(text('coins'))} +${quest.reward}</span><button type="button" class="pet-shop-button" data-pet-claim="${quest.id}" ${canClaim ? '' : 'disabled'}>${escapeHtml(text(quest.claimed ? 'claimed' : canClaim ? 'claim' : 'complete'))}</button></div>
       </article>`;
+  }
+
+  function renderQuests() {
+    const quests = getDailyQuests(pet, now());
+    const rows = quests.map((quest) => {
+      return questRowHtml(quest);
     }).join('');
+    const eventQuests = getEventQuests(pet, now());
+    const eventRows = eventQuests.map(questRowHtml).join('');
     return `<section class="pet-page">
       <div class="pet-page-heading"><div><span class="pet-kicker">${escapeHtml(text('quests'))}</span><h2>${escapeHtml(text('questsTitle'))}</h2><p>${escapeHtml(text('questsSubtitle'))}</p></div><div class="pet-streak"><span>${escapeHtml(text('streak'))}</span><strong>${pet.streak.count}</strong></div></div>
       <div class="pet-quest-list">${rows}</div>
+      ${eventQuests.length ? `<div class="pet-event-quests"><div class="pet-page-heading"><div><span class="pet-kicker">🎆 ${escapeHtml(text('eventQuestsTitle'))}</span><p>${escapeHtml(text('eventQuestsSubtitle'))}</p></div></div><div class="pet-quest-list">${eventRows}</div></div>` : ''}
     </section>`;
   }
 

@@ -281,6 +281,54 @@ export const DAILY_QUESTS = Object.freeze([
   }
 ]);
 
+// Evento de fim de ano: ativo de 26/12 até 1º/1 (inclusive). Repete todo
+// ano, então as datas são mensais (mês 0 = janeiro) e não ano-específicas.
+export const YEAR_END_EVENT = Object.freeze({
+  id: 'year-end',
+  startMonth: 11, // dezembro
+  startDay: 26,
+  endMonth: 0, // janeiro
+  endDay: 1
+});
+
+// Missões especiais do evento. Reutilizam os contadores diários existentes
+// (fed, played, cleaned, game): o progresso já acontece naturalmente com os
+// cuidados do dia e o reset diário vem do mesmo pet.daily.
+export const EVENT_QUESTS = Object.freeze([
+  {
+    id: 'ye-feed',
+    counter: 'fed',
+    target: 3,
+    reward: 12,
+    xp: 6,
+    description: ['Alimente seu pet 3 vezes na festa', 'Feed your pet 3 times at the party', 'Alimenta a tu mascota 3 veces en la fiesta']
+  },
+  {
+    id: 'ye-play',
+    counter: 'played',
+    target: 3,
+    reward: 12,
+    xp: 6,
+    description: ['Brinque com seu pet 3 vezes', 'Play with your pet 3 times', 'Juega con tu mascota 3 veces']
+  },
+  {
+    id: 'ye-clean',
+    counter: 'cleaned',
+    target: 2,
+    reward: 10,
+    xp: 5,
+    description: ['Limpe seu pet 2 vezes para a festa', 'Clean your pet twice for the party', 'Limpia a tu mascota 2 veces para la fiesta']
+  },
+  {
+    id: 'ye-game',
+    counter: 'game',
+    target: 1,
+    reward: 15,
+    xp: 8,
+    description: ['Vença o desafio musical de fim de ano', 'Win the new year music challenge', 'Gana el desafío musical de fin de año']
+  }
+]);
+
 export const ACHIEVEMENTS = Object.freeze([
   {
     id: 'firstCare',
@@ -514,7 +562,7 @@ export function normalizePet(raw, now = Date.now()) {
     }
   }
   const claimed = Array.isArray(dailySource.claimed)
-    ? [...new Set(dailySource.claimed.filter((id) => DAILY_QUESTS.some((quest) => quest.id === id)))]
+    ? [...new Set(dailySource.claimed.filter((id) => DAILY_QUESTS.some((quest) => quest.id === id) || EVENT_QUESTS.some((quest) => quest.id === id)))]
     : [];
   const xp = Math.max(0, finite(source.xp));
   const level = getLevelForXp(xp);
@@ -851,9 +899,51 @@ export function getDailyQuests(pet, now = Date.now()) {
   });
 }
 
+export function isYearEndActive(now = Date.now()) {
+  const date = new Date(now);
+  const month = date.getMonth();
+  const day = date.getDate();
+  if (month === YEAR_END_EVENT.startMonth && day >= YEAR_END_EVENT.startDay) return true;
+  if (month === YEAR_END_EVENT.endMonth && day <= YEAR_END_EVENT.endDay) return true;
+  return false;
+}
+
+// Dias restantes do evento, contando com o dia atual: 26/12 -> 7 (26..31 + 1º),
+// 31/12 -> 2, 1º/1 -> 1. Fora do período: 0.
+export function getYearEndDaysLeft(now = Date.now()) {
+  if (!isYearEndActive(now)) return 0;
+  const date = new Date(now);
+  const month = date.getMonth();
+  const day = date.getDate();
+  if (month === YEAR_END_EVENT.startMonth) {
+    const daysInMonth = new Date(date.getFullYear(), month + 1, 0).getDate();
+    return daysInMonth - day + 1 + 1; // dias de dezembro + o dia 1º
+  }
+  return Math.max(1, YEAR_END_EVENT.endDay - day + 1);
+}
+
+export function getEventQuests(pet, now = Date.now()) {
+  if (!isYearEndActive(now)) return [];
+  const today = dayKey(now);
+  const counters = pet.daily && pet.daily.date === today ? pet.daily.counters : {};
+  const claimed = pet.daily && pet.daily.date === today ? pet.daily.claimed : [];
+  return EVENT_QUESTS.map((quest) => {
+    const progress = integer(counters[quest.counter]);
+    return {
+      ...quest,
+      progress,
+      complete: progress >= quest.target,
+      claimed: claimed.includes(quest.id)
+    };
+  });
+}
+
 export function claimQuest(pet, questId, now = Date.now()) {
   const next = refreshDailyState(pet, now);
-  const quest = getDailyQuests(next, now).find((item) => item.id === questId);
+  // Também aceita ids de missão do evento de fim de ano (quando ativo);
+  // getEventQuests devolve [] fora do período, então o claim cai em 'unknown'.
+  const quest = getDailyQuests(next, now).find((item) => item.id === questId)
+    || getEventQuests(next, now).find((item) => item.id === questId);
   if (!quest) return { ok: false, pet: next, events: [], error: 'unknown' };
   if (!quest.complete) return { ok: false, pet: next, events: [], error: 'incomplete' };
   if (quest.claimed) return { ok: false, pet: next, events: [], error: 'claimed' };

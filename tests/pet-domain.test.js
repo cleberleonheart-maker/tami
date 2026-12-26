@@ -11,6 +11,10 @@ import {
   evaluateEvolution,
   getCareScore,
   getDailyQuests,
+  getEventQuests,
+  isYearEndActive,
+  getYearEndDaysLeft,
+  EVENT_QUESTS,
   claimQuest,
   buyItem,
   useItem,
@@ -294,4 +298,83 @@ test('normaliza saves antigos, rejeita schemas futuros e limita campos inválido
   assert.equal(normalized.pet.needs.hunger, 100);
   assert.equal(normalized.pet.coins, 0);
   assert.throws(() => normalizeSave({ schemaVersion: PET_SCHEMA_VERSION + 1, pet }, NOW), /unsupported-schema/);
+});
+
+// ---------- Evento de fim de ano (26/12 até 1º/1) ----------
+
+const DEC25 = new Date(2026, 11, 25, 12, 0, 0).getTime();
+const DEC26 = new Date(2026, 11, 26, 12, 0, 0).getTime();
+const DEC31 = new Date(2026, 11, 31, 23, 30, 0).getTime();
+const JAN1 = new Date(2027, 0, 1, 0, 30, 0).getTime();
+const JAN2 = new Date(2027, 0, 2, 12, 0, 0).getTime();
+
+test('evento de fim de ano ativo de 26/12 a 1º/1', () => {
+  assert.equal(isYearEndActive(DEC25), false);
+  assert.equal(isYearEndActive(DEC26), true);
+  assert.equal(isYearEndActive(DEC31), true);
+  assert.equal(isYearEndActive(JAN1), true);
+  assert.equal(isYearEndActive(JAN2), false);
+});
+
+test('contagem regressiva do evento inclui o dia atual', () => {
+  assert.equal(getYearEndDaysLeft(DEC26), 7); // 26..31 + 1º
+  assert.equal(getYearEndDaysLeft(DEC31), 2); // 31 + 1º
+  assert.equal(getYearEndDaysLeft(JAN1), 1);
+  assert.equal(getYearEndDaysLeft(DEC25), 0);
+  assert.equal(getYearEndDaysLeft(JAN2), 0);
+});
+
+test('missões do evento só existem durante o período', () => {
+  const pet = createPet('TAMI', 'tami', DEC26);
+  assert.deepEqual(getEventQuests(pet, JAN2), []);
+  const active = getEventQuests(pet, DEC26);
+  assert.equal(active.length, EVENT_QUESTS.length);
+  assert.ok(active.every((quest) => quest.progress === 0 && !quest.complete && !quest.claimed));
+});
+
+test('missões do evento usam o progresso diário e resgatam uma única vez', () => {
+  let pet = createPet('TAMI', 'tami', DEC26);
+  pet = performAction(pet, 'feed', DEC26).pet;
+  pet = performAction(pet, 'feed', DEC26 + 9 * 60 * 1000).pet;
+  const feedQuest = getEventQuests(pet, DEC26 + 10 * 60 * 1000).find((item) => item.id === 'ye-feed');
+  assert.equal(feedQuest.progress, 2);
+  assert.equal(feedQuest.complete, false);
+  pet = performAction(pet, 'feed', DEC26 + 18 * 60 * 1000).pet;
+  const at = DEC26 + 19 * 60 * 1000;
+  const complete = getEventQuests(pet, at).find((item) => item.id === 'ye-feed');
+  assert.equal(complete.complete, true);
+  const claimed = claimQuest(pet, 'ye-feed', at);
+  assert.equal(claimed.ok, true);
+  assert.equal(claimed.pet.coins, pet.coins + 12);
+  const repeated = claimQuest(claimed.pet, 'ye-feed', at);
+  assert.equal(repeated.ok, false);
+  assert.equal(repeated.error, 'claimed');
+});
+
+test('missão do evento não pode ser resgatada fora do período', () => {
+  const pet = createPet('TAMI', 'tami', DEC26);
+  const result = claimQuest(pet, 'ye-feed', JAN2);
+  assert.equal(result.ok, false);
+  assert.equal(result.error, 'unknown');
+});
+
+test('normalizeSave preserva resgates de missões do evento', () => {
+  let pet = createPet('TAMI', 'tami', DEC26);
+  pet = performAction(pet, 'feed', DEC26).pet;
+  pet = performAction(pet, 'feed', DEC26 + 9 * 60 * 1000).pet;
+  pet = performAction(pet, 'feed', DEC26 + 18 * 60 * 1000).pet;
+  const at = DEC26 + 19 * 60 * 1000;
+  pet = claimQuest(pet, 'feed', at).pet;
+  pet = claimQuest(pet, 'ye-feed', at).pet;
+  assert.ok(pet.daily.claimed.includes('feed'));
+  assert.ok(pet.daily.claimed.includes('ye-feed'));
+  const normalized = normalizeSave({ schemaVersion: PET_SCHEMA_VERSION, pet }, at).pet;
+  assert.ok(normalized.daily.claimed.includes('ye-feed'));
+  assert.ok(normalized.daily.claimed.includes('feed'));
+});
+
+test('ids das missões do evento não colidem com as diárias', () => {
+  const dailyIds = new Set(['feed', 'clean', 'play', 'rest', 'game']);
+  assert.ok(EVENT_QUESTS.every((quest) => !dailyIds.has(quest.id)));
+  assert.ok(EVENT_QUESTS.every((quest) => quest.description.length === 3));
 });
