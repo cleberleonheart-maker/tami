@@ -209,5 +209,35 @@
 <script src="js/app-remote.js"></script>
 <script src="js/app-room.js"></script>
 <script src="js/app-boot.js"></script>
+<script>
+// Aneixa ao window todas as funcoes chamadas por onclick no HTML.
+// Executa depois de todos os modulos carregarem para garantir disponibilidade.
+(function(){
+  var names = [
+    'selectTab','addPlaylist','cancelMultiSelect','closeModal','closePlayer',
+    'cycleSpeed','deleteSelectedSongs','djMix','djVoiceToggle','goBack',
+    'lyrOpenCurrent','openPlayer','openUpNext','pjMicToggle','pjNext','prev',
+    'selectAllSongs','showProfile','stopPropagation','tami8d','togglePlay',
+    'toggleRepeat','toggleShuffle','visCycle','renderAll','buildAlbums',
+    'addSongToPlaylist','removeSongFromPlaylist','toggleSongSelect',
+    'enterMultiSelect','exitMultiSelect','selectAllSongs','deleteSelectedSongs',
+    'shareApp','pickFolder','pickMediaFolder','checkNovidades','scanDeviceMusic',
+    'autoImportCompanionVideos','pickNovidades','removeDuplicates','importPrompt'
+  ];
+  names.forEach(function(n){
+    if (typeof window[n] === 'function') {
+      // ja esta no window global (script classico), nao precisa fazer nada
+      return;
+    }
+    try {
+      // tenta pegar de qualquer escopo global disponivel
+      window[n] = eval(n);
+    } catch(e) {
+      // se nao encontrar, cria funcao vazia para nao quebrar o onclick
+      window[n] = function(){ console.warn('Funcao nao disponivel: ' + n); };
+    }
+  });
+})();
+</script>
 </body>
 </html>
